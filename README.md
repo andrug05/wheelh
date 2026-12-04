@@ -1,36 +1,26 @@
-# Wheel Heat
+# Обогрев руля на приборке BMW G05
 
-`index.html` is a visual preview. The native MGU source is in
-`apps/wheel_heat/`.
+Небольшое MGU-приложение для BMW X5 G05 2021 с iDrive 7. Когда подогрев руля включён, приложение показывает один символ прямо на приборке — под знаком ограничения скорости на фото. При выключении подогрева слой скрывается.
 
-## How the in-car app works
+## Как работает
 
-- It subscribes to BMW's `de.bmw.body.steeringwheelcomfort.SteeringWheelClimate.heatingState`
-  SOME/IP signal. The state is read-only; the app does not switch the heater.
-- When the signal reports heating on, the app sends one transparent steering-wheel/heat icon
-  to the `panel` target of `cluster-render`. When heating is off, the layer is hidden.
-- The layer is placed at `x=476, y=662` on the iDrive 7 1920×720 panel, below the speed-limit
-  sign position in the reference photo.
-- `cluster_render_client.js` is the renderer client from
-  [eroobeeroo/idrive7-cluster-info](https://github.com/eroobeeroo/idrive7-cluster-info),
-  originally by Robert Nisipeanu, under MPL-2.0. Its license is in
-  [LICENSES/MPL-2.0.txt](../../LICENSES/MPL-2.0.txt).
+- Читает фактическое состояние из SOME/IP-сигнала BMW `SteeringWheelClimate.heatingState`.
+- Использует `cluster-render` для прозрачного слоя на приборке, координаты панели 1920×720.
+- Запускается в фоне автоматически и только отображает состояние; команд управления подогревом не отправляет.
+- В [`index.html`](index.html) находится браузерный макет. Исходник MGU-приложения — в [`apps/wheel_heat/`](apps/wheel_heat/).
 
-The signal subscription follows the working pattern in
-[cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps),
-which already reads `heatingState` for its eDrive app. The cluster layer follows
-[Cluster Info](https://github.com/eroobeeroo/idrive7-cluster-info); it needs
-[cluster-render](https://github.com/robertnisipeanu/idrive-apps) installed from the MGU Store.
+## Установка
 
-## Build and install
+1. Установите `cluster-render` версии 0.8.14 или новее через MGU Store из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
+2. Скачайте `wheel_heat@0.1.0.mgu` из раздела [Releases](https://github.com/andrug05/wheelh/releases) и установите его на головное устройство.
+3. Перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
 
-This repository currently contains the app source and browser preview, not the BMW MGU SDK or
-the full app-kit build system. To build an installable package, copy `apps/wheel_heat/` into
-`apps/wheel_heat/` in a compatible checkout of
-[cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps),
-then build it with that repository's MGU App Kit. Install the app and `cluster-render` through
-the MGU Store on the car.
+GitHub Actions собирает `.mgu` и `.tgz` из исходника с помощью MGU App Kit. BMW SDK в репозиторий и релиз не включается: на головном устройстве используется штатный SDK автомобиля.
 
-The overlay has not yet been validated on this specific vehicle. It is designed for iDrive 7;
-the reported signal value and the 1920×720 panel coordinate should be checked on the car before
-relying on it.
+## Файлы
+
+- [`app.json`](apps/wheel_heat/app.json) — автозапуск, сигнал состояния и зависимость от renderer.
+- [`main.js`](apps/wheel_heat/main.js) — чтение состояния и показ/скрытие символа.
+- [`cluster_render_client.js`](apps/wheel_heat/cluster_render_client.js) — клиент cluster-render, MPL-2.0; лицензия в [`LICENSES/MPL-2.0.txt`](LICENSES/MPL-2.0.txt).
+
+Позиция символа рассчитана по приложенной фотографии. Фактическое положение и доступность сигнала нужно подтвердить на конкретной версии ПО автомобиля.
