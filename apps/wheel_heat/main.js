@@ -78,49 +78,58 @@ function heatingValue(value) {
     return null;
 }
 
-mgu.run({
-    async start(ctx) {
-        const { log } = ctx;
-        let heating = null;
-        const renderer = new ClusterRender('wheel_heat');
-        const layer = renderer.image({
-            target: 'panel',
-            klass: 'overlay',
-            x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.h,
-            iw: ICON_W, ih: ICON_H,
-            visible: false,
-        });
+function startIndicator(ctx) {
+    const { log } = ctx;
+    let heating = null;
+    const renderer = new ClusterRender('wheel_heat');
+    const layer = renderer.image({
+        target: 'panel',
+        klass: 'overlay',
+        x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.h,
+        iw: ICON_W, ih: ICON_H,
+        visible: false,
+    });
 
-        renderer.on('ready', () => {
-            renderer.pixels(layer, null, rasterIcon());
-            renderer.set(layer, { visible: heating === true });
-        });
-        renderer.on('target', (name, state, holder, reason) => {
-            if (name === 'panel' && state !== 'shown') {
-                log.info('cluster panel ' + state + (reason ? ': ' + reason : ''));
-            }
-        });
-        renderer.connect();
+    renderer.on('ready', () => {
+        renderer.pixels(layer, null, rasterIcon());
+        renderer.set(layer, { visible: heating === true });
+    });
+    renderer.on('target', (name, state, holder, reason) => {
+        if (name === 'panel' && state !== 'shown') {
+            log.info('cluster panel ' + state + (reason ? ': ' + reason : ''));
+        }
+    });
+    renderer.connect();
 
-        const watch = ctx.signals.watch(
-            'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate',
-            '1',
-            {
-                heatingState(value) {
-                    const next = heatingValue(value);
-                    if (next === null) return;
-                    if (heating === next) return;
-                    heating = next;
-                    renderer.set(layer, { visible: heating });
-                    log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
-                },
+    const watch = ctx.signals.watch(
+        'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate',
+        '1',
+        {
+            heatingState(value) {
+                const next = heatingValue(value);
+                if (next === null || heating === next) return;
+                heating = next;
+                renderer.set(layer, { visible: heating });
+                log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
             },
-            log,
-            { pollMs: 1000 },
-        );
-        Promise.resolve(watch).then((status) => {
-            if (status && status.error) log.warn('heating signal: ' + status.error);
-            else log.info('heating signal subscribed');
-        }).catch((error) => log.warn('heating signal: ' + error));
+        },
+        log,
+        { pollMs: 1000 },
+    );
+    Promise.resolve(watch).then((status) => {
+        if (status && status.error) log.warn('heating signal: ' + status.error);
+        else log.info('heating signal subscribed');
+    }).catch((error) => log.warn('heating signal: ' + error));
+
+    return { stop() { renderer.close(); } };
+}
+
+mgu.run({
+    // MGU App Kit starts this hook automatically when app.json has autostart: true.
+    background(ctx) {
+        return startIndicator(ctx);
+    },
+    async start(ctx) {
+        ctx.log.info('Wheel Heat cluster indicator ready');
     },
 });
