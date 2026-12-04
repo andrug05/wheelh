@@ -1,0 +1,27 @@
+{
+  "id": "wheel_heat",
+  "title": "Обогрев руля",
+  "description": "Показывает символ подогрева руля на приборной панели, пока обогрев включён",
+  "version": "0.1.0",
+  "startType": "autostart",
+  "vendor": "custom",
+  "loggingId": "WH01",
+  "iconGlyph": "gauge",
+  "mguHmi": ["ID7"],
+  "signals": {
+    "de.bmw.body.steeringwheelcomfort.SteeringWheelClimate": {
+      "heatingState": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Обогрев руля",
+      "buttons": []
+    }
+  ],
+  "requires": {
+    "cluster-render": "0.8.14"
+  }
+}
