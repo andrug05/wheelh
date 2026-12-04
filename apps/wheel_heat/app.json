@@ -3,7 +3,6 @@
   "title": "Обогрев руля",
   "description": "Показывает символ подогрева руля на приборной панели, пока обогрев включён",
   "version": "0.1.0",
-  "startType": "autostart",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
@@ -27,5 +26,6 @@
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0",
     "cluster-render": "0.8.14"
-  }
+  },
+  "autostart": true
 }
