@@ -113,14 +113,14 @@ function startIndicator(ctx) {
     let layer = 0;
     renderer.on('ready', () => {
         ready = true;
-        const rect = mapIndicatorRect(renderer.targets);
+        const rect = panelIndicatorRect();
         if (!rect) {
-            log.warn('cluster map target unavailable; refusing whole-panel fallback (targets=' + renderer.targets + ')');
+            log.warn('cluster panel geometry unavailable (targets=' + renderer.targets + ')');
             return;
         }
         if (!layer) {
             layer = renderer.image({
-                target: 'map', klass: 'alert', z: 1000,
+                target: 'panel', klass: 'overlay', z: 900,
                 exclusive: false, contend: true, yield: false, guide_hold: false,
                 x: rect.x, y: rect.y, w: rect.w, h: rect.h,
                 iw: ICON_W, ih: ICON_H, visible: false,
@@ -129,7 +129,7 @@ function startIndicator(ctx) {
                 log.warn('cluster map indicator layer creation refused');
                 return;
             }
-            log.info('cluster map indicator created x=' + rect.x + ' y=' + rect.y + ' w=' + rect.w + ' h=' + rect.h + ' target=map class=alert');
+            log.info('cluster panel overlay created x=' + rect.x + ' y=' + rect.y + ' w=' + rect.w + ' h=' + rect.h + ' target=panel class=overlay backend=' + renderer.backend + ' targets=' + renderer.targets);
         } else {
             renderer.set(layer, { x: rect.x, y: rect.y, w: rect.w, h: rect.h });
         }
@@ -144,8 +144,8 @@ function startIndicator(ctx) {
     });
     renderer.on('disconnected', () => log.warn('cluster renderer disconnected'));
     renderer.on('target', (name, state, holder, reason) => {
-        if (name === 'map' && state !== 'shown')
-            log.info('cluster map ' + state + (reason ? ': ' + reason : ''));
+        if (name === 'panel' && state !== 'shown')
+            log.info('cluster panel ' + state + (reason ? ': ' + reason : ''));
     });
     renderer.connect();
 
