@@ -60,13 +60,15 @@ jobs:
           MGU="dist/wheel_heat@0.1.1.mgu"
           test -s "$TGZ"
           test -s "$MGU"
-          if tar -tzf "$TGZ" | grep -i -E 'oap-sdk|node_modules'; then
+          tar -tzf "$TGZ" > dist/tgz-files.txt
+          if grep -i -E 'oap-sdk|node_modules' dist/tgz-files.txt; then
             echo "BMW SDK must not be bundled"
             exit 1
           fi
           tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.1' and p.get('mguHmi')==['ID7'], p"
-          tar -tzf "$MGU" | grep -q '^source/'
-          tar -tzf "$MGU" | grep -q '^rhmiData/'
+          tar -tzf "$MGU" > dist/mgu-files.txt
+          grep -q '^source/' dist/mgu-files.txt
+          grep -q '^rhmiData/' dist/mgu-files.txt
           sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
