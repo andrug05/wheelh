@@ -52,12 +52,66 @@ jobs:
       - name: Build native OAP packages (without bundling BMW SDK)
         run: python3 kit/tools/build.py --language ru --no-sdk wheel_heat
 
+      # The kit appends "-ru.<revision>" to localized package versions. The
+      # MGU Store's Releases source accepts only <id>@<x.y.z> asset names and
+      # matching x.y.z package versions, so keep the Russian resources but
+      # normalize the package metadata back to the app's semantic version.
+      - name: Normalize package versions for MGU Store
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import gzip
+          import io
+          import json
+          import os
+          import tarfile
+
+          app = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
+          app_id = app["id"]
+          version = app["version"]
+
+          for ext in ("tgz", "mgu"):
+              matches = glob.glob(f"dist/{app_id}@{version}-ru.*.{ext}")
+              assert len(matches) == 1, f"Expected one Russian {ext} build, got: {matches}"
+              source = matches[0]
+              target = f"dist/{app_id}@{version}.{ext}"
+              changed = []
+
+              with tarfile.open(source, "r:gz") as archive, open(target, "wb") as raw:
+                  with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
+                      with tarfile.open(fileobj=gz, mode="w") as output:
+                          for member in archive.getmembers():
+                              data = archive.extractfile(member).read() if member.isfile() else None
+                              if member.isfile() and (
+                                  member.name == "meta.json"
+                                  or member.name.endswith("/package.json")
+                              ):
+                                  obj = json.loads(data.decode("utf-8"))
+                                  identity = obj.get("id") or obj.get("name")
+                                  if identity == app_id:
+                                      assert obj["version"].startswith(version + "-ru."), (
+                                          member.name, obj.get("version")
+                                      )
+                                      obj["version"] = version
+                                      data = (json.dumps(obj, ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                                      member.size = len(data)
+                                      changed.append(member.name)
+                              output.addfile(member, io.BytesIO(data) if data is not None else None)
+
+              assert changed, f"No {app_id} package metadata normalized in {source}"
+              os.remove(source)
+              print(f"{target}: normalized {', '.join(changed)}")
+
+          PY
+
       - name: Validate generated packages
         shell: bash
         run: |
           set -euo pipefail
-          TGZ="dist/wheel_heat@0.1.4-ru.1.tgz"
-          MGU="dist/wheel_heat@0.1.4-ru.1.mgu"
+          TGZ="dist/wheel_heat@0.1.4.tgz"
+          MGU="dist/wheel_heat@0.1.4.mgu"
           test -s "$TGZ"
           test -s "$MGU"
           test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
@@ -67,10 +121,12 @@ jobs:
             echo "BMW SDK must not be bundled"
             exit 1
           fi
-          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.4-ru.1' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.4' and p.get('mguHmi')==['ID7'], p"
           tar -tzf "$MGU" > dist/mgu-files.txt
           grep -q '^source/' dist/mgu-files.txt
           grep -q '^rhmiData/' dist/mgu-files.txt
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.4', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.4' and p.get('mguHmi')==['ID7'], p"
           sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
@@ -87,7 +143,7 @@ jobs:
               --notes "Wheel Heat 0.1.4 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
           fi
           gh release upload "$TAG" \
-            dist/wheel_heat@0.1.4-ru.1.tgz \
-            dist/wheel_heat@0.1.4-ru.1.mgu \
+            dist/wheel_heat@0.1.4.tgz \
+            dist/wheel_heat@0.1.4.mgu \
             dist/SHA256SUMS.txt \
             --clobber --repo "$GITHUB_REPOSITORY"
