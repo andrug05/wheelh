@@ -78,9 +78,19 @@ function heatingValue(value) {
     return null;
 }
 
+let indicatorControl = { test() {} };
+
 function startIndicator(ctx) {
     const { log } = ctx;
     let heating = null;
+    let testUntil = 0;
+    let ready = false;
+    let testTimer = null;
+    const enabled = () => ctx.settings.get('clusterDisplay') !== false;
+    const refresh = () => {
+        if (!ready) return;
+        renderer.set(layer, { visible: enabled() && (heating === true || Date.now() < testUntil) });
+    };
     const renderer = new ClusterRender('wheel_heat');
     const layer = renderer.image({
         target: 'panel',
@@ -91,8 +101,9 @@ function startIndicator(ctx) {
     });
 
     renderer.on('ready', () => {
+        ready = true;
         renderer.pixels(layer, null, rasterIcon());
-        renderer.set(layer, { visible: heating === true });
+        refresh();
     });
     renderer.on('target', (name, state, holder, reason) => {
         if (name === 'panel' && state !== 'shown') {
@@ -100,6 +111,27 @@ function startIndicator(ctx) {
         }
     });
     renderer.connect();
+
+    indicatorControl = {
+        test() {
+            if (!enabled()) {
+                log.info('cluster display test skipped: display is disabled in Settings');
+                return;
+            }
+            testUntil = Date.now() + 3500;
+            refresh();
+            if (testTimer) clearTimeout(testTimer);
+            testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
+            log.info('cluster display test started');
+        }
+    };
+    ctx.settings.onChange((key) => {
+        if (key === 'clusterDisplay') {
+            if (!enabled()) testUntil = 0;
+            refresh();
+            log.info('cluster display ' + (enabled() ? 'enabled' : 'disabled'));
+        }
+    });
 
     const watch = ctx.signals.watch(
         'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate',
@@ -109,7 +141,7 @@ function startIndicator(ctx) {
                 const next = heatingValue(value);
                 if (next === null || heating === next) return;
                 heating = next;
-                renderer.set(layer, { visible: heating });
+                refresh();
                 log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
             },
         },
@@ -121,7 +153,7 @@ function startIndicator(ctx) {
         else log.info('heating signal subscribed');
     }).catch((error) => log.warn('heating signal: ' + error));
 
-    return { stop() { renderer.close(); } };
+    return { stop() { if (testTimer) clearTimeout(testTimer); renderer.close(); } };
 }
 
 mgu.run({
@@ -130,6 +162,7 @@ mgu.run({
         return startIndicator(ctx);
     },
     async start(ctx) {
+        ctx.ui.onClick('BTN_TEST', () => indicatorControl.test());
         ctx.log.info('Wheel Heat cluster indicator ready');
     },
 });
