@@ -19,7 +19,7 @@ function heatingValue(value) {
     return null;
 }
 
-let indicatorControl = { test() {} };
+let indicatorControl = { test() {}, toggle() {} };
 let currentHeating = null;
 
 function drawAppScreen(ctx) {
@@ -27,6 +27,7 @@ function drawAppScreen(ctx) {
     const t = ctx.theme();
     const active = currentHeating === true;
     const known = currentHeating !== null;
+    const clusterDisplay = ctx.settings.get('clusterDisplay') !== false;
 
     // Header and subtle accent.
     cv.text('ОБОГРЕВ РУЛЯ', 74, 72, 30, '#f2f6ff', { font: 'bold' });
@@ -39,7 +40,7 @@ function drawAppScreen(ctx) {
     cv.text('ПОДОГРЕВ РУЛЕВОГО КОЛЕСА', 116, 208, 19, '#a9bbd4');
     cv.text(active ? 'ВКЛЮЧЁН' : (known ? 'ВЫКЛЮЧЕН' : 'ОЖИДАНИЕ ДАННЫХ'),
         116, 282, 46, active ? '#ffbd68' : '#e8eef8', { font: 'bold' });
-    cv.text(active ? 'Символ отображается на приборной панели' :
+    cv.text(active ? (clusterDisplay ? 'Символ отображается на приборной панели' : 'Отображение значка на панели выключено') :
         (known ? 'Символ скрыт до включения подогрева' : 'Ожидается сигнал автомобиля'),
         118, 326, 20, '#a9bbd4');
     cv.roundRect(116, 365, 260, 46, 23, active ? '#53351d' : '#1c2a3d');
@@ -69,7 +70,7 @@ function drawAppScreen(ctx) {
     });
     cv.text('HEAT', cx, 421, 14, active ? '#ffc274' : '#8192a8', { align: 'center', font: 'bold' });
 
-    cv.text('Тест показывает символ на приборной панели на 3,5 секунды.', 76, 486, 17, '#8496af');
+    cv.text('Тест показывает значок 3,5 секунды. Кнопка «Скрыть/Показать» управляет его отображением.', 76, 486, 17, '#8496af');
     return ctx.ui.image('MAIN_GFX', cv);
 }
 
@@ -112,6 +113,11 @@ function startIndicator(ctx) {
             if (testTimer) clearTimeout(testTimer);
             testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
             log.info('cluster display test started');
+        },
+        toggle() {
+            const next = ctx.settings.get('clusterDisplay') === false;
+            ctx.settings.set('clusterDisplay', next);
+            log.info('cluster display ' + (next ? 'enabled' : 'disabled') + ' from app screen');
         }
     };
     ctx.settings.onChange((key) => {
@@ -149,6 +155,13 @@ mgu.run({
     background(ctx) { return startIndicator(ctx); },
     async start(ctx) {
         ctx.ui.onClick('BTN_TEST', () => indicatorControl.test());
+        const updateDisplayButton = () => ctx.ui.text('BTN_DISPLAY',
+            ctx.settings.get('clusterDisplay') === false ? 'Показать' : 'Скрыть');
+        ctx.ui.onClick('BTN_DISPLAY', () => {
+            indicatorControl.toggle();
+            updateDisplayButton();
+        });
+        updateDisplayButton();
         // A canvas screen needs a frame producer. Without this loop the HMI opens
         // the page but has no image to show, which looks like a black screen.
         const loop = ctx.loop('MAIN', 10, () => drawAppScreen(ctx));
