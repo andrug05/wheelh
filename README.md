@@ -18,7 +18,7 @@
 3. В разделе **Store** установите «Обогрев руля». Для обновления откройте **Installed → Update** или нажмите **Check now**.
 4. Если Store попросит зависимость, установите `cluster-render` версии 0.8.14 или новее из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
 
-Пакет для ручной установки также доступен в [Releases](https://github.com/andrug05/wheelh/releases): `wheel_heat@0.1.4.mgu`. После установки перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
+Пакет для ручной установки также доступен в [Releases](https://github.com/andrug05/wheelh/releases): `wheel_heat@0.1.6.mgu`. После установки перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
 
 GitHub Actions собирает `.mgu` и `.tgz` из исходника с помощью MGU App Kit. BMW SDK в репозиторий и релиз не включается: на головном устройстве используется штатный SDK автомобиля.
 
@@ -29,3 +29,4 @@ GitHub Actions собирает `.mgu` и `.tgz` из исходника с по
 - [`cluster_render_client.js`](apps/wheel_heat/cluster_render_client.js) — клиент cluster-render, MPL-2.0; лицензия в [`LICENSES/MPL-2.0.txt`](LICENSES/MPL-2.0.txt).
 
 Позиция символа рассчитана по приложенной фотографии. Фактическое положение и доступность сигнала нужно подтвердить на конкретной версии ПО автомобиля.
+
