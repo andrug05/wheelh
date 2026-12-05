@@ -37,7 +37,6 @@ jobs:
           set -euo pipefail
           mkdir -p kit apps
           cp -a kit-source/kit/. kit/
-          cp -a apps/wheel_heat apps/
           python3 - <<'PY'
           import json
           p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
