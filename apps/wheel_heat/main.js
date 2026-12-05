@@ -7,9 +7,8 @@ const { ClusterRender } = require('./cluster_render_client');
 const PANEL = { x: 476, y: 662, w: 42, h: 46 };
 const ICON_W = 48;
 const ICON_H = 52;
-const WHITE = [238, 245, 255, 255];
-const SOFT = [133, 169, 211, 220];
-const AMBER = [255, 177, 64, 255];
+const WHITE = [242, 246, 252, 255];
+const AMBER = [255, 184, 77, 255];
 
 function rasterIcon() {
     const out = Buffer.alloc(ICON_W * ICON_H * 4);
