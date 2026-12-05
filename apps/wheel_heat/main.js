@@ -5,7 +5,7 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-const PANEL = { x: 476, y: 662, w: 42, h: 46 };
+const PANEL = { x: 673, y: 662, w: 42, h: 46 };
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
