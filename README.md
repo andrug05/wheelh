@@ -14,7 +14,7 @@
 ## Установка
 
 1. Установите `cluster-render` версии 0.8.14 или новее через MGU Store из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
-2. Скачайте `wheel_heat@0.1.2.mgu` из раздела [Releases](https://github.com/andrug05/wheelh/releases) и установите его на головное устройство.
+2. Скачайте `wheel_heat@0.1.3.mgu` из раздела [Releases](https://github.com/andrug05/wheelh/releases) и установите его на головное устройство.
 3. Перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
 
 GitHub Actions собирает `.mgu` и `.tgz` из исходника с помощью MGU App Kit. BMW SDK в репозиторий и релиз не включается: на головном устройстве используется штатный SDK автомобиля.
