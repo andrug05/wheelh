@@ -11,11 +11,14 @@
 - В настройках приложения есть переключатель «Отображение на приборной панели»; выключение сразу скрывает символ.
 - На экране приложения отображаются состояние подогрева и иллюстрация руля; в [`index.html`](index.html) находится браузерный макет. Исходник MGU-приложения — в [`apps/wheel_heat/`](apps/wheel_heat/).
 
-## Установка
+## Установка через MGU Store
 
-1. Установите `cluster-render` версии 0.8.14 или новее через MGU Store из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
-2. Скачайте `wheel_heat@0.1.4.mgu` из раздела [Releases](https://github.com/andrug05/wheelh/releases) и установите его на головное устройство.
-3. Перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
+1. В MGU Store откройте **Settings → Add source**.
+2. Добавьте источник `andrug05/wheelh` и выберите канал **Releases**.
+3. В разделе **Store** установите «Обогрев руля». Для обновления откройте **Installed → Update** или нажмите **Check now**.
+4. Если Store попросит зависимость, установите `cluster-render` версии 0.8.14 или новее из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
+
+Пакет для ручной установки также доступен в [Releases](https://github.com/andrug05/wheelh/releases): `wheel_heat@0.1.4.mgu`. После установки перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
 
 GitHub Actions собирает `.mgu` и `.tgz` из исходника с помощью MGU App Kit. BMW SDK в репозиторий и релиз не включается: на головном устройстве используется штатный SDK автомобиля.
 
