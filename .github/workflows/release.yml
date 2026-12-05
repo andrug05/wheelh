@@ -41,7 +41,7 @@ jobs:
           import json
           p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
           assert p["id"] == "wheel_heat"
-          assert p["version"] == "0.1.4"
+          assert p["version"] == "0.1.5"
           assert p.get("mguHmi") == ["ID7"]
           assert p.get("autostart") is True
           assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"]]
@@ -110,8 +110,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TGZ="dist/wheel_heat@0.1.4.tgz"
-          MGU="dist/wheel_heat@0.1.4.mgu"
+          TGZ="dist/wheel_heat@0.1.5.tgz"
+          MGU="dist/wheel_heat@0.1.5.mgu"
           test -s "$TGZ"
           test -s "$MGU"
           test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
@@ -121,29 +121,29 @@ jobs:
             echo "BMW SDK must not be bundled"
             exit 1
           fi
-          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.4' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.5' and p.get('mguHmi')==['ID7'], p"
           tar -tzf "$MGU" > dist/mgu-files.txt
           grep -q '^source/' dist/mgu-files.txt
           grep -q '^rhmiData/' dist/mgu-files.txt
-          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.4', p"
-          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.4' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.5', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.5' and p.get('mguHmi')==['ID7'], p"
           sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.1.4
+          TAG: v0.1.5
         shell: bash
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
-              --notes "Wheel Heat 0.1.4 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
+              --notes "Wheel Heat 0.1.5 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
           fi
           gh release upload "$TAG" \
-            dist/wheel_heat@0.1.4.tgz \
-            dist/wheel_heat@0.1.4.mgu \
+            dist/wheel_heat@0.1.5.tgz \
+            dist/wheel_heat@0.1.5.mgu \
             dist/SHA256SUMS.txt \
             --clobber --repo "$GITHUB_REPOSITORY"
