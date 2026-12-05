@@ -5,33 +5,9 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// The old panel target is a whole-cluster popup on some ID7 builds.
-// Translate the compact indicator rectangle into the central map target,
-// following the SpeedCAM KOMBI output path instead.
-const PANEL_REFERENCE = { width: 1920, height: 720, x: 476, y: 662, w: 42, h: 46 };
+const PANEL = { x: 673, y: 662, w: 42, h: 46 };
 const ICON_W = 48;
 const ICON_H = 52;
-function mapIndicatorRect(targets) {
-    const value = String(targets || '');
-    const map = /(?:^|[^a-z])map:(\d+)x(\d+)/i.exec(value);
-    const panel = /(?:^|[^a-z])panel:(\d+)x(\d+)/i.exec(value);
-    // Match SpeedCAM's KOMBI output: some renderd builds omit or decorate
-    // the target list differently. Keep a safe map-canvas fallback instead
-    // of silently disabling the indicator.
-    const mapW = map ? Number(map[1]) : 1088;
-    const mapH = map ? Number(map[2]) : 480;
-    const panelW = panel ? Number(panel[1]) : PANEL_REFERENCE.width;
-    const panelH = panel ? Number(panel[2]) : PANEL_REFERENCE.height;
-    if (!(panelW > 0 && panelH > 0 && mapW > 0 && mapH > 0)) return null;
-    const sx = mapW / panelW;
-    const sy = mapH / panelH;
-    return {
-        x: Math.round(PANEL_REFERENCE.x * sx),
-        y: Math.round(PANEL_REFERENCE.y * sy),
-        w: Math.max(1, Math.round(PANEL_REFERENCE.w * sx)),
-        h: Math.max(1, Math.round(PANEL_REFERENCE.h * sy)),
-    };
-}
 function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
@@ -106,43 +82,20 @@ function startIndicator(ctx) {
     let testTimer = null;
     const enabled = () => ctx.settings.get('clusterDisplay') !== false;
     const refresh = () => {
-        if (!ready || !layer) return;
+        if (!ready) return;
         renderer.set(layer, { visible: enabled() && (heating === true || Date.now() < testUntil) });
     };
     const renderer = new ClusterRender('wheel_heat');
-    let layer = 0;
+    const layer = renderer.image({
+        target: 'panel', klass: 'overlay',
+        x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.h,
+        iw: ICON_W, ih: ICON_H, visible: false,
+    });
     renderer.on('ready', () => {
         ready = true;
-        const rect = panelIndicatorRect();
-        if (!rect) {
-            log.warn('cluster panel geometry unavailable (targets=' + renderer.targets + ')');
-            return;
-        }
-        if (!layer) {
-            layer = renderer.image({
-                target: 'panel', klass: 'overlay', z: 900,
-                exclusive: false, contend: true, yield: false, guide_hold: false,
-                x: rect.x, y: rect.y, w: rect.w, h: rect.h,
-                iw: ICON_W, ih: ICON_H, visible: false,
-            });
-            if (!layer) {
-                log.warn('cluster map indicator layer creation refused');
-                return;
-            }
-            log.info('cluster panel overlay created x=' + rect.x + ' y=' + rect.y + ' w=' + rect.w + ' h=' + rect.h + ' target=panel class=overlay backend=' + renderer.backend + ' targets=' + renderer.targets);
-        } else {
-            renderer.set(layer, { x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-        }
         renderer.pixels(layer, null, steeringIcon);
         refresh();
     });
-    renderer.on('layer', (ref, state, reason) => {
-        log.info('cluster indicator layer ' + ref + ' ' + state + (reason ? ': ' + reason : ''));
-    });
-    renderer.on('refused', (op, ref, reason) => {
-        log.warn('cluster indicator refused ' + op + ' ref=' + ref + ' reason=' + reason);
-    });
-    renderer.on('disconnected', () => log.warn('cluster renderer disconnected'));
     renderer.on('target', (name, state, holder, reason) => {
         if (name === 'panel' && state !== 'shown')
             log.info('cluster panel ' + state + (reason ? ': ' + reason : ''));
