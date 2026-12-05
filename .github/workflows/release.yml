@@ -95,7 +95,7 @@ jobs:
                                           member.name, obj.get("version")
                                       )
                                       obj["version"] = version
-                                      data = (json.dumps(obj, ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                                      data = (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
                                       member.size = len(data)
                                       changed.append(member.name)
                               output.addfile(member, io.BytesIO(data) if data is not None else None)
