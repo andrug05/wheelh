@@ -2,7 +2,7 @@
   "id": "wheel_heat",
   "title": "Обогрев руля",
   "description": "Показывает символ подогрева руля на приборной панели, пока обогрев включён",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
@@ -19,7 +19,12 @@
       "name": "MAIN",
       "kind": "canvas",
       "title": "Обогрев руля",
-      "buttons": []
+      "buttons": [
+        [
+          "BTN_TEST",
+          "Тест"
+        ]
+      ]
     }
   ],
   "requires": {
@@ -27,5 +32,13 @@
     "mgu-inputgate": "1.1.0",
     "cluster-render": "0.8.14"
   },
-  "autostart": true
+  "autostart": true,
+  "settings": [
+    {
+      "key": "clusterDisplay",
+      "label": "Отображение на приборной панели",
+      "type": "bool",
+      "default": true
+    }
+  ]
 }
