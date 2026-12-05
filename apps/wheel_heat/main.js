@@ -13,13 +13,15 @@ const ICON_W = 48;
 const ICON_H = 52;
 function mapIndicatorRect(targets) {
     const value = String(targets || '');
-    const map = /(?:^|\s)map:(\d+)x(\d+)/i.exec(value);
-    if (!map) return null;
-    const panel = /(?:^|\s)panel:(\d+)x(\d+)/i.exec(value);
+    const map = /(?:^|[^a-z])map:(\d+)x(\d+)/i.exec(value);
+    const panel = /(?:^|[^a-z])panel:(\d+)x(\d+)/i.exec(value);
+    // Match SpeedCAM's KOMBI output: some renderd builds omit or decorate
+    // the target list differently. Keep a safe map-canvas fallback instead
+    // of silently disabling the indicator.
+    const mapW = map ? Number(map[1]) : 1088;
+    const mapH = map ? Number(map[2]) : 480;
     const panelW = panel ? Number(panel[1]) : PANEL_REFERENCE.width;
     const panelH = panel ? Number(panel[2]) : PANEL_REFERENCE.height;
-    const mapW = Number(map[1]);
-    const mapH = Number(map[2]);
     if (!(panelW > 0 && panelH > 0 && mapW > 0 && mapH > 0)) return null;
     const sx = mapW / panelW;
     const sy = mapH / panelH;
@@ -134,6 +136,13 @@ function startIndicator(ctx) {
         renderer.pixels(layer, null, steeringIcon);
         refresh();
     });
+    renderer.on('layer', (ref, state, reason) => {
+        log.info('cluster indicator layer ' + ref + ' ' + state + (reason ? ': ' + reason : ''));
+    });
+    renderer.on('refused', (op, ref, reason) => {
+        log.warn('cluster indicator refused ' + op + ' ref=' + ref + ' reason=' + reason);
+    });
+    renderer.on('disconnected', () => log.warn('cluster renderer disconnected'));
     renderer.on('target', (name, state, holder, reason) => {
         if (name === 'map' && state !== 'shown')
             log.info('cluster map ' + state + (reason ? ': ' + reason : ''));
