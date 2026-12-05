@@ -1,69 +1,64 @@
 'use strict';
 
-/* BMW G05 / iDrive 7 — steering-wheel heating status and cluster indicator. */
+/* BMW G05 / iDrive 7 — compact steering-wheel heating indicator. */
 const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 
-const PANEL = { x: 465, y: 650, w: 64, h: 70 };
-const ICON_W = 96;
-const ICON_H = 104;
+const PANEL = { x: 476, y: 662, w: 42, h: 46 };
+const ICON_W = 48;
+const ICON_H = 52;
 const WHITE = [238, 245, 255, 255];
 const SOFT = [133, 169, 211, 220];
 const AMBER = [255, 177, 64, 255];
 
 function rasterIcon() {
     const out = Buffer.alloc(ICON_W * ICON_H * 4);
+
     function dot(cx, cy, color, radius) {
-        const r = radius || 1.8;
-        for (let y = Math.floor(cy-r-1); y <= Math.ceil(cy+r+1); y++) {
-            for (let x = Math.floor(cx-r-1); x <= Math.ceil(cx+r+1); x++) {
+        const r = radius || 1.25;
+        for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+            for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
                 if (x < 0 || y < 0 || x >= ICON_W || y >= ICON_H) continue;
-                const d = Math.sqrt((x-cx)*(x-cx)+(y-cy)*(y-cy));
-                const a = Math.max(0, Math.min(1, r + 0.7 - d));
-                if (!a) continue;
-                const p = (y*ICON_W+x)*4, alpha = Math.round(color[3]*a);
-                const old = out[p+3], oa = alpha + old*(1-alpha/255);
-                if (oa <= 0) continue;
-                out[p] = Math.round((color[0]*alpha + out[p]*old*(1-alpha/255))/oa);
-                out[p+1] = Math.round((color[1]*alpha + out[p+1]*old*(1-alpha/255))/oa);
-                out[p+2] = Math.round((color[2]*alpha + out[p+2]*old*(1-alpha/255))/oa);
-                out[p+3] = Math.round(oa);
+                const dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy > r * r + 0.6) continue;
+                const p = (y * ICON_W + x) * 4;
+                out[p] = color[0]; out[p + 1] = color[1];
+                out[p + 2] = color[2]; out[p + 3] = color[3];
             }
         }
     }
-    function line(x1,y1,x2,y2,color,width) {
-        const n = Math.max(1, Math.ceil(Math.hypot(x2-x1,y2-y1)*2));
-        for (let i=0;i<=n;i++) {
-            const t=i/n;
-            dot(x1+(x2-x1)*t,y1+(y2-y1)*t,color,width/2);
+
+    function line(x1, y1, x2, y2, color, radius) {
+        const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2));
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, color, radius || 1.5);
         }
     }
-    function path(points,color,width) {
-        for(let i=1;i<points.length;i++) line(points[i-1][0],points[i-1][1],points[i][0],points[i][1],color,width);
+
+    // Steering-wheel rim.
+    let px = 5, py = 20;
+    for (let i = 1; i <= 32; i++) {
+        const a = Math.PI + Math.PI * i / 32;
+        const x = 24 + 19 * Math.cos(a), y = 20 + 18 * Math.sin(a);
+        line(px, py, x, y, WHITE, 1.6); px = x; py = y;
     }
-    // Soft halo beneath the crisp, cool-white steering wheel.
-    const rim=[];
-    for(let i=0;i<=72;i++){
-        const a=(-205 + 410*i/72)*Math.PI/180;
-        rim.push([48+34*Math.cos(a),57+34*Math.sin(a)]);
+    line(5, 20, 43, 20, WHITE, 1.6);
+    px = 43; py = 20;
+    for (let i = 1; i <= 32; i++) {
+        const a = Math.PI * i / 32;
+        const x = 24 + 19 * Math.cos(a), y = 20 + 23 * Math.sin(a);
+        line(px, py, x, y, WHITE, 1.6); px = x; py = y;
     }
-    path(rim,[80,139,205,85],8);
-    path(rim,WHITE,4.2);
-    // Inner lower rim and three sturdy spokes.
-    line(15,57,81,57,WHITE,4.0);
-    line(48,57,48,82,WHITE,4.6);
-    line(48,68,25,88,WHITE,4.6);
-    line(48,68,71,88,WHITE,4.6);
-    line(25,88,71,88,SOFT,2.4);
-    // Heating waves: three clean, warm strokes with rounded ends.
-    [[28,22],[48,17],[68,22]].forEach(([x,y])=>{
-        const pts=[];
-        for(let i=0;i<=18;i++){
-            const t=i/18;
-            pts.push([x + 2.8*Math.sin(t*Math.PI*2), y-14*t]);
-        }
-        path(pts,[112,65,20,110],6.2);
-        path(pts,AMBER,3.2);
+    line(24, 20, 24, 36, WHITE, 1.8);
+    line(24, 29, 10, 43, WHITE, 1.8);
+    line(24, 29, 38, 43, WHITE, 1.8);
+
+    // Heat waves above the rim.
+    [[12, 12], [24, 9], [36, 12]].forEach(([x, y]) => {
+        line(x, y, x - 2, y - 3, AMBER, 1.35);
+        line(x - 2, y - 3, x + 1, y - 6, AMBER, 1.35);
+        line(x + 1, y - 6, x - 1, y - 9, AMBER, 1.35);
     });
     return out;
 }
