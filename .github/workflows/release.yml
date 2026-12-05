@@ -1,0 +1,90 @@
+name: Build and publish Wheel Heat
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/wheel_heat/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Wheel Heat
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check out MGU App Kit
+        uses: actions/checkout@v4
+        with:
+          repository: snorkmitzumi/idrive-apps
+          path: kit-source
+
+      - name: Set up build tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Assemble build tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p kit apps
+          cp -a kit-source/kit/. kit/
+          cp -a apps/wheel_heat apps/
+          python3 - <<'PY'
+          import json
+          p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
+          assert p["id"] == "wheel_heat"
+          assert p["version"] == "0.1.1"
+          assert p.get("mguHmi") == ["ID7"]
+          assert p.get("autostart") is True
+          assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"]]
+          assert any(x.get("key") == "clusterDisplay" and x.get("type") == "bool" for x in p["settings"])
+          print("Manifest checks passed:", p["id"], p["version"])
+          PY
+
+      - name: Build native OAP packages (without bundling BMW SDK)
+        run: python3 kit/tools/build.py --no-sdk wheel_heat
+
+      - name: Validate generated packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          TGZ="dist/wheel_heat@0.1.1.tgz"
+          MGU="dist/wheel_heat@0.1.1.mgu"
+          test -s "$TGZ"
+          test -s "$MGU"
+          if tar -tzf "$TGZ" | grep -i -E 'oap-sdk|node_modules'; then
+            echo "BMW SDK must not be bundled"
+            exit 1
+          fi
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.1' and p.get('mguHmi')==['ID7'], p"
+          tar -tzf "$MGU" | grep -q '^source/'
+          tar -tzf "$MGU" | grep -q '^rhmiData/'
+          sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
+          ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Wheel Heat $TAG" \
+              --notes "Wheel Heat 0.1.1 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
+          fi
+          gh release upload "$TAG" \
+            dist/wheel_heat@0.1.1.tgz \
+            dist/wheel_heat@0.1.1.mgu \
+            dist/SHA256SUMS.txt \
+            --clobber --repo "$GITHUB_REPOSITORY"
