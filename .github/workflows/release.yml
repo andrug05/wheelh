@@ -45,10 +45,10 @@ jobs:
           import json
           p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
           assert p["id"] == "wheel_heat"
-          assert p["version"] == "0.1.7"
+          assert p["version"] == "0.1.8"
           assert p.get("mguHmi") == ["ID7"]
           assert p.get("autostart") is True
-          assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"]]
+          assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"], ["BTN_DISPLAY", "Скрыть"]]
           assert any(x.get("key") == "clusterDisplay" and x.get("type") == "bool" for x in p["settings"])
           print("Manifest checks passed:", p["id"], p["version"])
           PY
@@ -114,8 +114,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TGZ="dist/wheel_heat@0.1.7.tgz"
-          MGU="dist/wheel_heat@0.1.7.mgu"
+          TGZ="dist/wheel_heat@0.1.8.tgz"
+          MGU="dist/wheel_heat@0.1.8.mgu"
           test -s "$TGZ"
           test -s "$MGU"
           test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
@@ -126,12 +126,12 @@ jobs:
             echo "BMW SDK must not be bundled"
             exit 1
           fi
-          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.7' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.8' and p.get('mguHmi')==['ID7'], p"
           tar -tzf "$MGU" > dist/mgu-files.txt
           grep -q '^source/' dist/mgu-files.txt
           grep -q '^rhmiData/' dist/mgu-files.txt
-          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.7', p"
-          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.7' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.8', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.8' and p.get('mguHmi')==['ID7'], p"
           sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
@@ -139,18 +139,18 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.1.7
+          TAG: v0.1.8
         shell: bash
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
-              --notes "Wheel Heat 0.1.7 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
+              --notes "Wheel Heat 0.1.8 for BMW iDrive 7. Includes a 3.5-second cluster indicator test button and a persistent setting to enable or disable cluster display. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
           fi
           gh release upload "$TAG" \
-            dist/wheel_heat@0.1.7.tgz \
-            dist/wheel_heat@0.1.7.mgu \
+            dist/wheel_heat@0.1.8.tgz \
+            dist/wheel_heat@0.1.8.mgu \
             dist/SHA256SUMS.txt \
             --clobber --repo "$GITHUB_REPOSITORY"
 
