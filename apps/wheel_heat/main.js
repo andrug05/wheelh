@@ -13,9 +13,9 @@ const ICON_W = 48;
 const ICON_H = 52;
 function mapIndicatorRect(targets) {
     const value = String(targets || '');
-    const map = /(?:^|\\s)map:(\\d+)x(\\d+)/i.exec(value);
+    const map = /(?:^|\s)map:(\d+)x(\d+)/i.exec(value);
     if (!map) return null;
-    const panel = /(?:^|\\s)panel:(\\d+)x(\\d+)/i.exec(value);
+    const panel = /(?:^|\s)panel:(\d+)x(\d+)/i.exec(value);
     const panelW = panel ? Number(panel[1]) : PANEL_REFERENCE.width;
     const panelH = panel ? Number(panel[2]) : PANEL_REFERENCE.height;
     const mapW = Number(map[1]);
