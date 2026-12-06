@@ -88,6 +88,8 @@ function startIndicator(ctx) {
     const renderer = new ClusterRender('wheel_heat');
     const layer = renderer.image({
         target: 'panel', klass: 'overlay',
+        // This is a non-exclusive badge: never take over the panel's native HMI area.
+        exclusive: false, contend: true, yield: false, guide_hold: false,
         x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.h,
         iw: ICON_W, ih: ICON_H, visible: false,
     });
