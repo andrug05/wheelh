@@ -8,11 +8,11 @@ const steeringIcon = require('./steering_wheel_icon');
 // Use the renderer's supported panel target and the compact legacy overlay.
 // Keep the badge at the earlier lower-left position, clear of the charging-time area.
 const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
-// Source RGBA asset is uploaded as a texture and composited by a shader.
-// This avoids the direct image-layer path that was interfering with OEM data.
+// Source RGBA asset is 48x52; keep its native pixel dimensions while
+// scaling it to the 42x46 logical badge on the map canvas.
 const ICON_W = 48;
 const ICON_H = 52;
-const ICON_FS = `#version 100\nprecision mediump float;\nuniform sampler2D u_icon;\nvarying vec2 v_uv;\nvoid main() {\n    vec4 c = texture2D(u_icon, v_uv);\n    gl_FragColor = vec4(c.rgb * c.a, c.a);\n}`;\n\nfunction heatingValue(value) {
+function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
     if (typeof value.heating === 'boolean') return value.heating;
@@ -90,21 +90,14 @@ function startIndicator(ctx) {
         renderer.set(layer, { visible: enabled() && (heating === true || Date.now() < testUntil) });
     };
     const renderer = new ClusterRender('wheel_heat');
-    // Use an RGBA texture plus an effect layer. The shader premultiplies RGB
-    // and the renderer blends it explicitly as premultiplied alpha, leaving
-    // every transparent pixel of the factory cluster untouched.
-    const iconAsset = renderer.asset({
-        target: 'panel', format: 'rgba8', w: ICON_W, h: ICON_H, sampling: 'bilinear',
-    });
-    const layer = renderer.effect({
+    const layer = renderer.image({
         target: 'panel', klass: 'overlay', z: 900,
         x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
-        fs: ICON_FS, blend: 'premultiplied', visible: false,
+        iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
     });
-    renderer.bind(layer, 'u_icon', iconAsset);
     renderer.on('ready', () => {
         ready = true;
-        renderer.pixels(iconAsset, null, steeringIcon);
+        renderer.pixels(layer, null, steeringIcon);
         refresh();
     });
     renderer.on('target', (name, state, holder, reason) => {
