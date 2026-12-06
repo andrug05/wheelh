@@ -91,7 +91,7 @@ function startIndicator(ctx) {
     };
     const renderer = new ClusterRender('wheel_heat');
     const layer = renderer.image({
-        target: 'panel', klass: 'overlay',
+        target: 'panel', klass: 'overlay', z: 900,
         x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
         iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
     });
