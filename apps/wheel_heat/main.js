@@ -6,8 +6,8 @@ const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
 // Use the renderer's supported panel target and the compact legacy overlay.
-// Keep the badge at the earlier lower-left position, clear of the charging-time area.
-const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
+// Keep the entire badge above y=646 so the factory bottom information strip remains visible.
+const PANEL_BADGE = { x: 476, y: 596, w: 42, h: 46 };
 // Source RGBA asset is 48x52; keep its native pixel dimensions while
 // scaling it to the 42x46 logical badge on the map canvas.
 const ICON_W = 48;
