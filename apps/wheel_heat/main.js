@@ -9,8 +9,10 @@ const steeringIcon = require('./steering_wheel_icon');
 // right charging widget. Use the dedicated map target, as bmwcaminfo does.
 // G05 map canvas is normally 1088x480; keep the badge in its lower centre.
 const MAP_BADGE = { x: 523, y: 414, w: 42, h: 46 };
-const ICON_W = 42;
-const ICON_H = 46;
+// Source RGBA asset is 48x52; keep its native pixel dimensions while
+// scaling it to the 42x46 logical badge on the map canvas.
+const ICON_W = 48;
+const ICON_H = 52;
 function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
@@ -103,9 +105,10 @@ function startIndicator(ctx) {
         refresh();
     });
     renderer.on('target', (name, state, holder, reason) => {
-        if (name === 'panel' && state !== 'shown')
-            log.info('cluster panel ' + state + (reason ? ': ' + reason : ''));
+        log.info('cluster target ' + name + ' ' + state + (holder ? ' holder=' + holder : '') + (reason ? ': ' + reason : ''));
     });
+    renderer.on('layer', (ref, state, reason) => log.info('cluster layer ' + ref + ' ' + state + (reason ? ': ' + reason : '')));
+    renderer.on('refused', (op, ref, reason) => log.warn('cluster refused ' + op + ' ref=' + ref + (reason ? ': ' + reason : '')));
     renderer.connect();
 
     indicatorControl = {
