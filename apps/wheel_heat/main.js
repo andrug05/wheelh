@@ -5,9 +5,12 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-const PANEL = { x: 673, y: 662, w: 42, h: 46 };
-const ICON_W = 48;
-const ICON_H = 52;
+// The panel target opens BMW's whole-cluster popup and can blank the OEM
+// right charging widget. Use the dedicated map target, as bmwcaminfo does.
+// G05 map canvas is normally 1088x480; keep the badge in its lower centre.
+const MAP_BADGE = { x: 523, y: 414, w: 42, h: 46 };
+const ICON_W = 42;
+const ICON_H = 46;
 function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
@@ -87,11 +90,12 @@ function startIndicator(ctx) {
     };
     const renderer = new ClusterRender('wheel_heat');
     const layer = renderer.image({
-        target: 'panel', klass: 'overlay',
-        // This is a non-exclusive badge: never take over the panel's native HMI area.
+        target: 'map', klass: 'alert', z: 1000,
+        // Match bmwcaminfo's non-exclusive map-layer policy. Never use panel:
+        // panel activates a full-cluster popup and blanks OEM right-side data.
         exclusive: false, contend: true, yield: false, guide_hold: false,
-        x: PANEL.x, y: PANEL.y, w: PANEL.w, h: PANEL.h,
-        iw: ICON_W, ih: ICON_H, visible: false,
+        x: MAP_BADGE.x, y: MAP_BADGE.y, w: MAP_BADGE.w, h: MAP_BADGE.h,
+        iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
     });
     renderer.on('ready', () => {
         ready = true;
