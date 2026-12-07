@@ -5,10 +5,9 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// Render only in the native map slot (0x100, 1088x480), not the full-cluster
-// panel slot (0x203). This leaves BMW's right-side BC/charging widget untouched.
-// Keep the small badge in the upper-right map margin, clear of the route center.
-const MAP_BADGE = { x: 1020, y: 18, w: 42, h: 46 };
+// Render a compact badge in the instrument-cluster panel slot (0x203).
+// Do not contend for the panel target: leave factory BC/charging widgets native.
+const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
 // Source RGBA asset is 48x52; scale it to the compact 42x46 map badge.
 const ICON_W = 48;
 const ICON_H = 52;
@@ -93,8 +92,8 @@ function startIndicator(ctx) {
     const layer = renderer.image({
         // Match Cluster+'s map-slot overlay policy: no slot contention and
         // no exclusive panel ownership, so native cluster widgets stay visible.
-        target: 'map', klass: 'overlay', z: 20, contend: false,
-        x: MAP_BADGE.x, y: MAP_BADGE.y, w: MAP_BADGE.w, h: MAP_BADGE.h,
+        target: 'panel', klass: 'overlay', z: 20, contend: false,
+        x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
         iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
     });
     renderer.on('ready', () => {
