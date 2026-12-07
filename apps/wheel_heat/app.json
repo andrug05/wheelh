@@ -1,8 +1,8 @@
 {
   "id": "wheel_heat",
   "title": "Обогрев руля",
-  "description": "Индикатор подогрева руля отображается на приборной панели KOMBI BMW",
-  "version": "0.1.30",
+  "description": "Компактный индикатор подогрева руля на KOMBI рядом с часами BMW",
+  "version": "0.1.31",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
