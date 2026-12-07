@@ -5,10 +5,10 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// Small independent KOMBI overlay. Panel coordinates are 1920x720.
-// Keep the badge compact and away from the bottom information strip.
-const PANEL_BADGE = { x: 1740, y: 520, w: 50, h: 55 };
-// Source RGBA asset is 48x52; render as a compact 50x55 KOMBI badge.
+// Restore the original early-version position beside the clock on KOMBI.
+// Original compact overlay geometry: x=476, y=662, 42x46 on 1920x720 panel.
+const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
+// Source RGBA asset is 48x52; keep the original compact on-panel badge size.
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
