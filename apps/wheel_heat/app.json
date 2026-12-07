@@ -1,8 +1,8 @@
 {
   "id": "wheel_heat",
   "title": "Обогрев руля",
-  "description": "Индикатор подогрева руля отображается только на проекции HUD BMW",
-  "version": "0.1.29",
+  "description": "Индикатор подогрева руля отображается только на проекции HUD BMW (обновлённая версия)",
+  "version": "0.1.32",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
