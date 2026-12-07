@@ -5,9 +5,9 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// Render a compact badge in the instrument-cluster panel slot (0x203).
-// Do not contend for the panel target: leave factory BC/charging widgets native.
-const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
+// HUD projection slot (0x323), 800x480. Keep the badge in the free upper-right
+// corner, clear of the ACC area and navigation overlays. No panel layer is created.
+const HUD_BADGE = { x: 730, y: 28, w: 42, h: 46 };
 // Source RGBA asset is 48x52; scale it to the compact 42x46 map badge.
 const ICON_W = 48;
 const ICON_H = 52;
@@ -92,8 +92,8 @@ function startIndicator(ctx) {
     const layer = renderer.image({
         // Match Cluster+'s map-slot overlay policy: no slot contention and
         // no exclusive panel ownership, so native cluster widgets stay visible.
-        target: 'panel', klass: 'overlay', z: 20, contend: false,
-        x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
+        target: 'hud', klass: 'overlay', z: 20, contend: false,
+        x: HUD_BADGE.x, y: HUD_BADGE.y, w: HUD_BADGE.w, h: HUD_BADGE.h,
         iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
     });
     renderer.on('ready', () => {
@@ -111,26 +111,26 @@ function startIndicator(ctx) {
     indicatorControl = {
         test() {
             if (!enabled()) {
-                log.info('cluster display test skipped: display is disabled in Settings');
+                log.info('HUD display test skipped: display is disabled in Settings');
                 return;
             }
             testUntil = Date.now() + 3500;
             refresh();
             if (testTimer) clearTimeout(testTimer);
             testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
-            log.info('cluster display test started');
+            log.info('HUD projection test started');
         },
         toggle() {
             const next = ctx.settings.get('clusterDisplay') === false;
             ctx.settings.set('clusterDisplay', next);
-            log.info('cluster display ' + (next ? 'enabled' : 'disabled') + ' from app screen');
+            log.info('HUD projection ' + (next ? 'enabled' : 'disabled') + ' from app screen');
         }
     };
     ctx.settings.onChange((key) => {
         if (key === 'clusterDisplay') {
             if (!enabled()) testUntil = 0;
             refresh();
-            log.info('cluster display ' + (enabled() ? 'enabled' : 'disabled'));
+            log.info('HUD projection ' + (enabled() ? 'enabled' : 'disabled'));
         }
     });
 
