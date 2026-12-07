@@ -5,10 +5,11 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// HUD projection slot (0x323), 800x480. Keep the badge in the free upper-right
-// corner, clear of the ACC area and navigation overlays. No panel layer is created.
-const HUD_BADGE = { x: 730, y: 28, w: 42, h: 46 };
-// Source RGBA asset is 48x52; scale it to the compact 42x46 map badge.
+// HUD projection slot (0x323), 800x480. The usable projected area is roughly
+// x=120..680 / y=100..380; x=730,y=28 is outside the visible windshield image.
+// Keep the badge in the lower-left margin, below ACC and left of navigation. No panel layer.
+const HUD_BADGE = { x: 120, y: 210, w: 42, h: 46 };
+// Source RGBA asset is 48x52; scale it to the compact 42x46 HUD badge.
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
@@ -43,7 +44,7 @@ function drawAppScreen(ctx) {
     cv.text('ПОДОГРЕВ РУЛЕВОГО КОЛЕСА', 116, 208, 19, '#a9bbd4');
     cv.text(active ? 'ВКЛЮЧЁН' : (known ? 'ВЫКЛЮЧЕН' : 'ОЖИДАНИЕ ДАННЫХ'),
         116, 282, 46, active ? '#ffbd68' : '#e8eef8', { font: 'bold' });
-    cv.text(active ? (clusterDisplay ? 'Символ отображается на приборной панели' : 'Отображение значка на панели выключено') :
+    cv.text(active ? (clusterDisplay ? 'Символ выводится на проекцию HUD' : 'Отображение значка на HUD выключено') :
         (known ? 'Символ скрыт до включения подогрева' : 'Ожидается сигнал автомобиля'),
         118, 326, 20, '#a9bbd4');
     cv.roundRect(116, 365, 260, 46, 23, active ? '#53351d' : '#1c2a3d');
@@ -90,8 +91,7 @@ function startIndicator(ctx) {
     };
     const renderer = new ClusterRender('wheel_heat');
     const layer = renderer.image({
-        // Match Cluster+'s map-slot overlay policy: no slot contention and
-        // no exclusive panel ownership, so native cluster widgets stay visible.
+        // HUD projection overlay: no slot contention and no instrument-panel ownership.
         target: 'hud', klass: 'overlay', z: 20, contend: false,
         x: HUD_BADGE.x, y: HUD_BADGE.y, w: HUD_BADGE.w, h: HUD_BADGE.h,
         iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
