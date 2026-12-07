@@ -1,8 +1,8 @@
 {
   "id": "wheel_heat",
   "title": "Обогрев руля",
-  "description": "Показывает состояние подогрева руля на экране приложения и приборной панели BMW",
-  "version": "0.1.26",
+  "description": "Показывает состояние подогрева руля на экране приложения и проекции HUD BMW",
+  "version": "0.1.27",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
@@ -40,7 +40,7 @@
   "settings": [
     {
       "key": "clusterDisplay",
-      "label": "Отображение на приборной панели",
+      "label": "Отображение на проекции HUD",
       "type": "bool",
       "default": true
     }
