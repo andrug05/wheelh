@@ -8,8 +8,8 @@ const steeringIcon = require('./steering_wheel_icon');
 // HUD projection slot (0x323), 800x480. The usable projected area is roughly
 // x=120..680 / y=100..380; x=730,y=28 is outside the visible windshield image.
 // Keep the badge in the lower-left margin, below ACC and left of navigation. No panel layer.
-const HUD_BADGE = { x: 120, y: 210, w: 42, h: 46 };
-// Source RGBA asset is 48x52; scale it to the compact 42x46 HUD badge.
+const HUD_BADGE = { x: 120, y: 220, w: 50, h: 55 };
+// Source RGBA asset is 48x52; render 20% larger as a 50x55 HUD badge.
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
