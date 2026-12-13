@@ -2,7 +2,7 @@ name: Build and publish Wheel Heat
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/kombi-clock-indicator]
     paths:
       - "apps/wheel_heat/**"
       - ".github/workflows/release.yml"
@@ -45,7 +45,7 @@ jobs:
           import json
           p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
           assert p["id"] == "wheel_heat"
-          assert p["version"] == "0.1.32"
+          assert p["version"] == "0.1.33"
           assert p.get("mguHmi") == ["ID7"]
           assert p.get("autostart") is True
           assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"], ["BTN_DISPLAY", "Скрыть"]]
@@ -146,7 +146,7 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
-              --notes "Wheel Heat 0.1.32 for BMW iDrive 7. Restores the HUD-only steering-wheel heating indicator in projection slot 0x323 (x=120,y=220,size=50x55); no KOMBI panel layer is created. Retains the 3.5-second test button and persistent display setting. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
+              --notes "Wheel Heat 0.1.32 for BMW iDrive 7. Adds the KOMBI panel steering-wheel heating indicator in the lower strip near the clock (initial placement x=360,y=656,size=46x50); HUD layer is not created. Retains the 3.5-second test button and persistent display setting. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
           fi
           gh release upload "$TAG" \
             dist/wheel_heat@0.1.32.tgz \
