@@ -136,16 +136,17 @@ jobs:
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Create or update GitHub Release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/feature/kombi-clock-indicator'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.1.33
+          TAG: v0.1.33-kombi
         shell: bash
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
+              --prerelease \
               --notes "Wheel Heat 0.1.33 for BMW iDrive 7. Adds the KOMBI panel steering-wheel heating indicator in the lower strip near the clock (initial placement x=360,y=656,size=46x50); HUD layer is not created. Retains the 3.5-second test button and persistent display setting. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
           fi
           gh release upload "$TAG" \
