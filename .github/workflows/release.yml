@@ -1,8 +1,8 @@
-name: Build and publish Wheel Heat 0.1.38
+name: Build and publish Wheel Heat 0.1.39
 
 on:
   push:
-    branches: [main, fix/wheelh-panel-render-diagnostic-0.1.38]
+    branches: [main, fix/wheelh-panel-render-diagnostic-0.1.38, fix/wheelh-clock-position-left-4mm-0.1.39]
     paths:
       - "apps/wheel_heat/**"
       - ".github/workflows/release.yml"
@@ -45,7 +45,7 @@ jobs:
           import json
           p = json.load(open("apps/wheel_heat/app.json", encoding="utf-8"))
           assert p["id"] == "wheel_heat"
-          assert p["version"] == "0.1.38"
+          assert p["version"] == "0.1.39"
           assert p.get("mguHmi") == ["ID7"]
           assert p.get("autostart") is True
           assert p["screens"][0]["buttons"] == [["BTN_TEST", "Тест"], ["BTN_DISPLAY", "Скрыть"]]
@@ -92,31 +92,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TGZ="dist/wheel_heat@0.1.38.tgz"
-          MGU="dist/wheel_heat@0.1.38.mgu"
+          TGZ="dist/wheel_heat@0.1.39.tgz"
+          MGU="dist/wheel_heat@0.1.39.mgu"
           test -s "$TGZ"
           test -s "$MGU"
-          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.38' and p.get('mguHmi')==['ID7'], p"
-          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.38', p"
-          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.38' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.39' and p.get('mguHmi')==['ID7'], p"
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.39', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.39' and p.get('mguHmi')==['ID7'], p"
           sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/fix/wheelh-panel-render-diagnostic-0.1.38'
+        if: github.ref == 'refs/heads/fix/wheelh-clock-position-left-4mm-0.1.39'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.1.38-panel-diagnostic
+          TAG: v0.1.39-clock-left-4mm
         shell: bash
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
-              --notes "Wheel Heat 0.1.38 diagnostic build: draws a 10-second test icon in the same known panel region used by SpeedCAM (x=750,y=302) through the existing cluster-render service. It logs renderer ready/target/layer/pixel status. Does not install a second service or change the PANEL route. Vehicle testing required."
+              --notes "Wheel Heat 0.1.39: compact 42x46 steering-wheel heating indicator beside the KOMBI clock at x=647,y=662 (approximately 4 mm left of the earlier x=673 position). Uses the existing SpeedCAM cluster-render service and retains diagnostic renderer logs. Test on vehicle required."
           fi
           gh release upload "$TAG" \
-            dist/wheel_heat@0.1.38.mgu \
-            dist/wheel_heat@0.1.38.tgz \
+            dist/wheel_heat@0.1.39.mgu \
+            dist/wheel_heat@0.1.39.tgz \
             dist/SHA256SUMS.txt \
             --clobber --repo "$GITHUB_REPOSITORY"
