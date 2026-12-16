@@ -1,4 +1,4 @@
-name: Build and publish Wheel Heat
+name: Build and publish Wheel Heat # retry after manifest version sync
 
 on:
   push:
