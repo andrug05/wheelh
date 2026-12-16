@@ -2,7 +2,7 @@ name: Build and publish Wheel Heat # retry after manifest version sync
 
 on:
   push:
-    branches: [main, feature/kombi-panel-clusterrender-0.1.36]
+    branches: [main, feature/kombi-panel-clusterrender-0.1.35]
     paths:
       - "apps/wheel_heat/**"
       - ".github/workflows/release.yml"
@@ -110,6 +110,18 @@ jobs:
 
           PY
 
+      - name: Package SpeedCAM Cluster Service
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s native/speedcam-cluster/cluster.js
+          test -s native/speedcam-cluster/component.json
+          test -s native/speedcam-cluster/speedcam-cluster.service
+          mkdir -p dist/speedcam-cluster
+          cp native/speedcam-cluster/* dist/speedcam-cluster/
+          tar -czf dist/speedcam-cluster@0.1.0.tgz -C dist speedcam-cluster
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz
+
       - name: Validate generated packages
         shell: bash
         run: |
@@ -132,11 +144,11 @@ jobs:
           grep -q '^rhmiData/' dist/mgu-files.txt
           tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.36', p"
           tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
-          sha256sum "$TGZ" "$MGU" > dist/SHA256SUMS.txt
+          sha256sum "$TGZ" "$MGU" dist/speedcam-cluster@0.1.0.tgz > dist/SHA256SUMS.txt
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Create or update GitHub Release
-        if: github.ref == 'refs/heads/feature/kombi-panel-clusterrender-0.1.36'
+        if: github.ref == 'refs/heads/feature/kombi-panel-clusterrender-0.1.35'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v0.1.36-kombi-panel
@@ -146,7 +158,7 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" \
               --title "Wheel Heat $TAG" \
-              --notes "Wheel Heat 0.1.36 for BMW iDrive 7. Adds a cooperative KOMBI PANEL overlay beside the clock (x=476,y=662,42x46), routed through SpeedCAM Cluster Service's guarded 0x105 trial/keep/rollback. The overlay yields to BMW content and never takes over the stock panel. Requires the SpeedCAM Cluster Service; vehicle testing is required. Built as native OAP packages without bundling BMW's SDK. Vehicle testing is still required."
+              --notes "Wheel Heat 0.1.36 for BMW iDrive 7, plus SpeedCAM Cluster Service 0.1.0 in the same release. Assets: wheel_heat@0.1.36.mgu (MGU app), wheel_heat@0.1.36.tgz (source package), speedcam-cluster@0.1.0.tgz (route service component), SHA256SUMS.txt. Install the route service component with mgu-deploy >=0.7.0 and cluster-render >=0.8.14 before using the app. PANEL route test must be performed while parked. The overlay is cooperative and configured not to take over stock content. Vehicle testing is required."
           fi
           gh release upload "$TAG" \
             dist/wheel_heat@0.1.36.tgz \
