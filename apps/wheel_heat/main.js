@@ -93,7 +93,7 @@ function startIndicator(ctx) {
     const enabled = () => ctx.settings.get('clusterDisplay') !== false;
     const refresh = () => {
         if (!ready || !layer) return;
-        renderer.set(layer, { visible: enabled() && (heating === true || Date.now() < testUntil) });
+        renderer.set(layer, { visible: true, opacity: enabled() && (heating === true || Date.now() < testUntil) ? 1 : 0 });
     };
 
     // The route service performs an atomic, conflict-checked temporary route
