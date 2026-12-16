@@ -98,10 +98,10 @@ function startIndicator(ctx) {
 
     // The route service performs an atomic, conflict-checked temporary route
     // change. It rolls back an unconfirmed trial after 30 seconds or on socket loss.
-    function requestRoute() {
+    function requestRoute(command) {
+        command = command || 'try';
         return new Promise((resolve, reject) => {
             const socket = net.connect(ROUTE_SOCKET);
-            routeSocket = socket;
             let pending = '';
             let commandSent = false;
             const timer = setTimeout(() => {
@@ -110,14 +110,20 @@ function startIndicator(ctx) {
             }, 5000);
             socket.on('connect', () => {
                 commandSent = true;
-                socket.write('try\n');
+                socket.write(command + '\\n');
             });
             socket.on('data', data => {
                 pending += data.toString('utf8');
-                if (!pending.includes('\n')) return;
-                const answer = pending.trim().split('\n')[0];
+                if (!pending.includes('\\n')) return;
+                const answer = pending.trim().split('\\n')[0];
                 clearTimeout(timer);
+                if (command === 'status') {
+                    socket.destroy();
+                    resolve(answer);
+                    return;
+                }
                 if (answer === 'trial' || answer === 'kept') {
+                    routeSocket = socket;
                     routeKept = answer === 'kept';
                     routeReady = true;
                     log.info('KOMBI route service: ' + answer);
@@ -131,10 +137,32 @@ function startIndicator(ctx) {
                 clearTimeout(timer);
                 if (!commandSent) reject(error);
             });
-            socket.on('close', () => {
-                if (!routeKept && !stopped) log.warn('KOMBI route socket closed before keep; trial will roll back');
-            });
         });
+    }
+
+    async function waitForRenderer() {
+        if (ready) return;
+        const started = Date.now();
+        while (!ready && Date.now() - started < 10000) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (!ready) throw new Error('cluster-render did not become ready');
+    }
+
+    async function ensureRoute() {
+        if (routeKept) {
+            if (!routeReady) {
+                routeReady = true;
+                startRender();
+            }
+            await waitForRenderer();
+            return;
+        }
+        if (!routeReady) {
+            await requestRoute('try');
+            startRender();
+        }
+        await waitForRenderer();
     }
 
     function keepRoute() {
@@ -192,28 +220,38 @@ function startIndicator(ctx) {
         renderer.connect();
     }
 
-    requestRoute().then(() => {
-        if (!stopped) startRender();
+    // Never change the PANEL route automatically at boot. If the route is
+    // already kept, reconnect; otherwise require an explicit test-button action
+    // while the vehicle is parked before starting the guarded 30-second trial.
+    requestRoute('status').then(mode => {
+        if (mode === 'kept' && !stopped) {
+            routeKept = true;
+            routeReady = true;
+            startRender();
+        } else {
+            log.info('KOMBI route is stock; press Test only while safely parked to run the temporary route trial');
+        }
     }).catch(error => {
         log.warn('KOMBI display unavailable: ' + error);
-        log.warn('Install/enable SpeedCAM Cluster Service with its guarded PANEL route before enabling this indicator');
+        log.warn('Install/enable SpeedCAM Cluster Service before using the KOMBI indicator');
     });
 
     indicatorControl = {
-        test() {
+        async test() {
             if (!enabled()) {
                 log.info('KOMBI display test skipped: display is disabled in Settings');
                 return;
             }
-            if (!routeReady || !ready) {
-                log.warn('KOMBI display test skipped: PANEL route is not ready');
-                return;
+            try {
+                await ensureRoute();
+                testUntil = Date.now() + 3500;
+                refresh();
+                if (testTimer) clearTimeout(testTimer);
+                testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
+                log.info('KOMBI indicator test started');
+            } catch (error) {
+                log.warn('KOMBI test failed: ' + error);
             }
-            testUntil = Date.now() + 3500;
-            refresh();
-            if (testTimer) clearTimeout(testTimer);
-            testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
-            log.info('KOMBI indicator test started');
         },
         toggle() {
             const next = ctx.settings.get('clusterDisplay') === false;
