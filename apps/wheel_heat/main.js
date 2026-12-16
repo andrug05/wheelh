@@ -1,6 +1,6 @@
 'use strict';
 
-/* BMW G05 / iDrive 7 — compact steering-wheel heating indicator. */
+/* BMW G05 / iDrive 7 — cooperative KOMBI panel steering-wheel heating indicator. */
 const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
