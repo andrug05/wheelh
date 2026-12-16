@@ -131,7 +131,10 @@ jobs:
           test -s "$TGZ"
           test -s "$MGU"
           test -s dist/speedcam-cluster@0.1.0.tgz
-          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q '^speedcam-cluster/component.json
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q "speedcam-cluster/component.json"
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q "speedcam-cluster/cluster.js"
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q "speedcam-cluster/speedcam-cluster.service"
+          test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
           test -s dist/wheel_heat/source/javascript/steering_wheel_icon.js
           grep -q '"language": "ru"' dist/wheel_heat/source/javascript/kit/locale.json
           tar -tzf "$TGZ" > dist/tgz-files.txt
