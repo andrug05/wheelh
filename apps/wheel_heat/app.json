@@ -2,7 +2,7 @@
   "id": "wheel_heat",
   "title": "Обогрев руля",
   "description": "Диагностика вывода индикатора на KOMBI через существующий SpeedCAM cluster-render.",
-  "version": "0.1.38",
+  "version": "0.1.39",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
@@ -39,10 +39,17 @@
   "autostart": true,
   "settings": [
     {
-      "key": "clusterDisplay",
-      "label": "Отображение на приборной панели KOMBI",
-      "type": "bool",
-      "default": true
+      "key": "displayTarget",
+      "group": "Отображение",
+      "label": "Где показывать значок",
+      "type": "choice",
+      "default": "both",
+      "options": [
+        ["panel", "Только приборная панель KOMBI"],
+        ["hud", "Только проекция HUD"],
+        ["both", "KOMBI + HUD"],
+        ["off", "Не показывать"]
+      ]
     }
   ]
 }
