@@ -2,7 +2,7 @@ name: Build and publish Wheel Heat 0.1.38
 
 on:
   push:
-    branches: [main, fix/direct-speedcam-cluster-render-0.1.38]
+    branches: [main, fix/wheelh-panel-render-diagnostic-0.1.38]
     paths:
       - "apps/wheel_heat/**"
       - ".github/workflows/release.yml"
@@ -103,7 +103,7 @@ jobs:
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/fix/direct-speedcam-cluster-render-0.1.38'
+        if: github.ref == 'refs/heads/fix/wheelh-panel-render-diagnostic-0.1.38'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v0.1.38-panel-diagnostic
