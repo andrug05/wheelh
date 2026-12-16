@@ -7,7 +7,7 @@ const steeringIcon = require('./steering_wheel_icon');
 
 // KOMBI lower information strip, beside the clock. Draw directly through the
 // already-installed SpeedCAM cluster-render service; no route-helper socket.
-const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
+const PANEL_BADGE = { x: 750, y: 302, w: 84, h: 92 };
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
@@ -90,7 +90,7 @@ function startIndicator(ctx) {
     function refresh() {
         if (!ready || !layer || !renderer) return;
         const visible = enabled() && (heating === true || Date.now() < testUntil);
-        renderer.set(layer, { visible: true, opacity: visible ? 1 : 0 });
+        renderer.set(layer, { visible: visible, opacity: 1 });
     }
 
     function startRender() {
@@ -124,7 +124,8 @@ function startIndicator(ctx) {
         renderer.on('ready', () => {
             if (stopped) return;
             ready = true;
-            renderer.pixels(layer, null, steeringIcon);
+            const pixelsOk = renderer.pixels(layer, null, steeringIcon);
+            log.info('CLUSTER_RENDER_PIXELS ref=' + layer + ' ok=' + !!pixelsOk + ' bytes=' + steeringIcon.length);
             refresh();
             log.info('CLUSTER_RENDER_READY backend=' + renderer.backend + ' targets=' + renderer.targets);
         });
@@ -156,14 +157,14 @@ function startIndicator(ctx) {
                 log.warn('KOMBI display test skipped: cluster-render is not ready');
                 return;
             }
-            testUntil = Date.now() + 5000;
+            testUntil = Date.now() + 10000;
             refresh();
             if (testTimer) clearTimeout(testTimer);
             testTimer = setTimeout(() => {
                 testUntil = 0;
                 refresh();
-            }, 5050);
-            log.info('KOMBI indicator test started for 5 seconds');
+            }, 10050);
+            log.info('KOMBI indicator test started for 10 seconds at diagnostic panel position x=750 y=302');
         },
         toggle() {
             const next = ctx.settings.get('clusterDisplay') === false;
