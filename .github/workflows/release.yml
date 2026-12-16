@@ -103,7 +103,7 @@ jobs:
           ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/feature/wheelh-kombi-hud-selector-0.1.39'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v0.1.39
