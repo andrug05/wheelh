@@ -7,7 +7,9 @@ const steeringIcon = require('./steering_wheel_icon');
 
 // KOMBI lower information strip, beside the clock. Draw directly through the
 // already-installed SpeedCAM cluster-render service; no route-helper socket.
-const PANEL_BADGE = { x: 750, y: 302, w: 84, h: 92 };
+// Legacy clock-side KOMBI position (1920x720), shifted 4 mm left from x=673.
+// 3 cm was calibrated as 197 px, therefore 4 mm is approximately 26 px.
+const PANEL_BADGE = { x: 647, y: 662, w: 42, h: 46 };
 const ICON_W = 48;
 const ICON_H = 52;
 function heatingValue(value) {
@@ -164,7 +166,7 @@ function startIndicator(ctx) {
                 testUntil = 0;
                 refresh();
             }, 10050);
-            log.info('KOMBI indicator test started for 10 seconds at diagnostic panel position x=750 y=302');
+            log.info('KOMBI indicator test started for 10 seconds at clock-side position x=647 y=662 (4 mm left)');
         },
         toggle() {
             const next = ctx.settings.get('clusterDisplay') === false;
