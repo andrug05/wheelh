@@ -1,8 +1,8 @@
 {
   "id": "wheel_heat",
   "title": "Обогрев руля",
-  "description": "Индикатор подогрева руля отображается только на проекции HUD BMW",
-  "version": "0.1.34",
+  "description": "Индикатор подогрева руля на приборной панели KOMBI и проекции HUD.",
+  "version": "0.1.39",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
@@ -26,7 +26,7 @@
         ],
         [
           "BTN_DISPLAY",
-          "Скрыть"
+          "Показ"
         ]
       ]
     }
@@ -39,10 +39,17 @@
   "autostart": true,
   "settings": [
     {
-      "key": "clusterDisplay",
-      "label": "Отображение на проекции HUD",
-      "type": "bool",
-      "default": true
+      "key": "displayTarget",
+      "group": "Отображение",
+      "label": "Где показывать значок",
+      "type": "choice",
+      "default": "both",
+      "options": [
+        ["panel", "Только приборная панель KOMBI"],
+        ["hud", "Только проекция HUD"],
+        ["both", "KOMBI + HUD"],
+        ["off", "Не показывать"]
+      ]
     }
   ]
 }

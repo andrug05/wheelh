@@ -1,17 +1,27 @@
 'use strict';
 
-/* BMW G05 / iDrive 7 — compact steering-wheel heating indicator. */
+/* BMW G05 / iDrive 7 — cooperative KOMBI panel steering-wheel heating indicator. Combined release v0.1.36 (app + route service; final clean pipeline build). */
 const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// HUD projection slot (0x323), 800x480. The usable projected area is roughly
-// x=120..680 / y=100..380; x=730,y=28 is outside the visible windshield image.
-// Keep the badge in the lower-left margin, below ACC and left of navigation. No panel layer.
+// KOMBI badge: restore the compact clock-side position from the earlier
+// working layout, shifted 4 mm left (about 28 px on the 1920 px reference).
+// HUD coordinates are restored from the earlier HUD build (0.1.34).
+const PANEL_BADGE = { x: 448, y: 596, w: 42, h: 46 };
 const HUD_BADGE = { x: 120, y: 220, w: 50, h: 55 };
-// Source RGBA asset is 48x52; render 20% larger as a 50x55 HUD badge.
 const ICON_W = 48;
 const ICON_H = 52;
+const DISPLAY_MODES = ['panel', 'hud', 'both', 'off'];
+function displayMode(ctx) {
+    const value = ctx.settings.get('displayTarget');
+    return DISPLAY_MODES.indexOf(value) >= 0 ? value : 'both';
+}
+function displayLabel(mode) {
+    return mode === 'panel' ? 'только KOMBI' :
+        (mode === 'hud' ? 'только HUD' :
+        (mode === 'both' ? 'KOMBI + HUD' : 'выключено'));
+}
 function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
@@ -31,7 +41,7 @@ function drawAppScreen(ctx) {
     const t = ctx.theme();
     const active = currentHeating === true;
     const known = currentHeating !== null;
-    const clusterDisplay = ctx.settings.get('clusterDisplay') !== false;
+    const targetMode = displayMode(ctx);
 
     // Header and subtle accent.
     cv.text('ОБОГРЕВ РУЛЯ', 74, 72, 30, '#f2f6ff', { font: 'bold' });
@@ -44,7 +54,7 @@ function drawAppScreen(ctx) {
     cv.text('ПОДОГРЕВ РУЛЕВОГО КОЛЕСА', 116, 208, 19, '#a9bbd4');
     cv.text(active ? 'ВКЛЮЧЁН' : (known ? 'ВЫКЛЮЧЕН' : 'ОЖИДАНИЕ ДАННЫХ'),
         116, 282, 46, active ? '#ffbd68' : '#e8eef8', { font: 'bold' });
-    cv.text(active ? (clusterDisplay ? 'Символ выводится на проекцию HUD' : 'Отображение значка на HUD выключено') :
+    cv.text(active ? ('Отображение: ' + displayLabel(targetMode)) :
         (known ? 'Символ скрыт до включения подогрева' : 'Ожидается сигнал автомобиля'),
         118, 326, 20, '#a9bbd4');
     cv.roundRect(116, 365, 260, 46, 23, active ? '#53351d' : '#1c2a3d');
@@ -74,7 +84,7 @@ function drawAppScreen(ctx) {
     });
     cv.text('HEAT', cx, 421, 14, active ? '#ffc274' : '#8192a8', { align: 'center', font: 'bold' });
 
-    cv.text('Тест показывает значок 3,5 секунды. Кнопка «Скрыть/Показать» управляет его отображением.', 76, 486, 17, '#8496af');
+    cv.text('Тест значка — 10 секунд. Кнопка переключает KOMBI / HUD / оба / выкл.', 76, 486, 17, '#8496af');
     return ctx.ui.image('MAIN_GFX', cv);
 }
 
@@ -83,78 +93,123 @@ function startIndicator(ctx) {
     let heating = null;
     let testUntil = 0;
     let ready = false;
+    let stopped = false;
     let testTimer = null;
-    const enabled = () => ctx.settings.get('clusterDisplay') !== false;
-    const refresh = () => {
-        if (!ready) return;
-        renderer.set(layer, { visible: enabled() && (heating === true || Date.now() < testUntil) });
-    };
-    const renderer = new ClusterRender('wheel_heat');
-    const layer = renderer.image({
-        // HUD projection overlay: no slot contention and no instrument-panel ownership.
-        target: 'hud', klass: 'overlay', z: 20, contend: false,
-        x: HUD_BADGE.x, y: HUD_BADGE.y, w: HUD_BADGE.w, h: HUD_BADGE.h,
-        iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
-    });
-    renderer.on('ready', () => {
-        ready = true;
-        renderer.pixels(layer, null, steeringIcon);
-        refresh();
-    });
-    renderer.on('target', (name, state, holder, reason) => {
-        log.info('cluster target ' + name + ' ' + state + (holder ? ' holder=' + holder : '') + (reason ? ': ' + reason : ''));
-    });
-    renderer.on('layer', (ref, state, reason) => log.info('cluster layer ' + ref + ' ' + state + (reason ? ': ' + reason : '')));
-    renderer.on('refused', (op, ref, reason) => log.warn('cluster refused ' + op + ' ref=' + ref + (reason ? ': ' + reason : '')));
-    renderer.connect();
+    let renderer = null;
+    const layers = { panel: null, hud: null };
+
+    function refresh() {
+        if (!ready || !renderer) return;
+        const mode = displayMode(ctx);
+        const active = heating === true || Date.now() < testUntil;
+        const showPanel = active && (mode === 'panel' || mode === 'both');
+        const showHud = active && (mode === 'hud' || mode === 'both');
+        if (layers.panel) renderer.set(layers.panel, { visible: showPanel, opacity: 1 });
+        if (layers.hud) renderer.set(layers.hud, { visible: showHud, opacity: 1 });
+    }
+
+    function startRender() {
+        renderer = new ClusterRender('wheel_heat');
+        layers.panel = renderer.image({
+            target: 'panel', klass: 'overlay', z: 20,
+            contend: false, exclusive: false, yield: true, guide_hold: false,
+            x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
+            iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1
+        });
+        layers.hud = renderer.image({
+            target: 'hud', klass: 'overlay', z: 20,
+            contend: false, exclusive: false, yield: true,
+            x: HUD_BADGE.x, y: HUD_BADGE.y, w: HUD_BADGE.w, h: HUD_BADGE.h,
+            iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1
+        });
+        if (!layers.panel) log.warn('CLUSTER_RENDER_LAYER_CREATE_FAILED target=panel');
+        if (!layers.hud) log.warn('CLUSTER_RENDER_LAYER_CREATE_FAILED target=hud');
+
+        renderer.on('ready', () => {
+            if (stopped) return;
+            ready = true;
+            ['panel', 'hud'].forEach((target) => {
+                const ref = layers[target];
+                if (!ref) return;
+                const pixelsOk = renderer.pixels(ref, null, steeringIcon);
+                log.info('CLUSTER_RENDER_PIXELS target=' + target + ' ref=' + ref +
+                    ' ok=' + !!pixelsOk + ' bytes=' + steeringIcon.length);
+            });
+            refresh();
+            log.info('CLUSTER_RENDER_READY backend=' + renderer.backend + ' targets=' + renderer.targets);
+        });
+        renderer.on('layer', (ref, state, reason) => {
+            log.info('CLUSTER_RENDER_LAYER ' + ref + ' ' + state + (reason ? ' ' + reason : ''));
+        });
+        renderer.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
+            log.info('CLUSTER_RENDER_TARGET ' + name + ' ' + state +
+                (holder ? ' holder=' + holder : '') + (reason ? ' ' + reason : '') +
+                ' guide_disabled=' + !!guideDisabled + ' disabled=' + !!disabled);
+        });
+        renderer.on('refused', (op, ref, reason) => log.warn('CLUSTER_RENDER_REFUSED ' + op + ' ref=' + ref + ' ' + reason));
+        renderer.on('disconnected', () => { ready = false; log.warn('CLUSTER_RENDER_DISCONNECTED'); });
+        renderer.connect();
+    }
 
     indicatorControl = {
         test() {
-            if (!enabled()) {
-                log.info('HUD display test skipped: display is disabled in Settings');
+            if (displayMode(ctx) === 'off') {
+                log.info('Display test skipped: display target is off in Settings');
                 return;
             }
-            testUntil = Date.now() + 3500;
+            if (!ready || (!layers.panel && !layers.hud)) {
+                log.warn('Display test skipped: cluster-render is not ready');
+                return;
+            }
+            testUntil = Date.now() + 10000;
             refresh();
             if (testTimer) clearTimeout(testTimer);
-            testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
-            log.info('HUD projection test started');
+            testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 10050);
+            log.info('Wheel Heat display test started for 10 seconds; mode=' + displayMode(ctx));
         },
-        toggle() {
-            const next = ctx.settings.get('clusterDisplay') === false;
-            ctx.settings.set('clusterDisplay', next);
-            log.info('HUD projection ' + (next ? 'enabled' : 'disabled') + ' from app screen');
+        cycleMode() {
+            const current = displayMode(ctx);
+            const next = DISPLAY_MODES[(DISPLAY_MODES.indexOf(current) + 1) % DISPLAY_MODES.length];
+            ctx.settings.set('displayTarget', next);
+            log.info('Display target changed to ' + next);
         }
     };
+
     ctx.settings.onChange((key) => {
-        if (key === 'clusterDisplay') {
-            if (!enabled()) testUntil = 0;
+        if (key === 'displayTarget') {
+            if (displayMode(ctx) === 'off') testUntil = 0;
             refresh();
-            log.info('HUD projection ' + (enabled() ? 'enabled' : 'disabled'));
+            log.info('Display target is ' + displayMode(ctx));
         }
     });
 
     const watch = ctx.signals.watch(
-        'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate',
-        '1',
-        {
-            heatingState(value) {
-                const next = heatingValue(value);
-                if (next === null || heating === next) return;
-                heating = next;
-                currentHeating = next;
-                refresh();
-                log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
-            },
-        },
-        log,
-        { pollMs: 1000 },
+        'de.bmw.body.steeringwheelcomfort.SteeringWheelClimate', '1',
+        { heatingState(value) {
+            const next = heatingValue(value);
+            if (next === null || heating === next) return;
+            heating = next;
+            currentHeating = next;
+            refresh();
+            log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
+        } },
+        log, { pollMs: 1000 }
     );
     Promise.resolve(watch).then((status) => {
         if (status && status.error) log.warn('heating signal: ' + status.error);
         else log.info('heating signal subscribed');
     }).catch((error) => log.warn('heating signal: ' + error));
-    return { stop() { if (testTimer) clearTimeout(testTimer); renderer.close(); } };
+
+    // Reuse SpeedCAM's installed cluster-render service for both cooperative targets.
+    startRender();
+    return {
+        stop() {
+            stopped = true;
+            if (testTimer) clearTimeout(testTimer);
+            if (renderer) renderer.close();
+            ready = false;
+        }
+    };
 }
 
 mgu.run({
@@ -162,9 +217,9 @@ mgu.run({
     async start(ctx) {
         ctx.ui.onClick('BTN_TEST', () => indicatorControl.test());
         const updateDisplayButton = () => ctx.ui.text('BTN_DISPLAY',
-            ctx.settings.get('clusterDisplay') === false ? 'Показать' : 'Скрыть');
+            'Показ: ' + displayLabel(displayMode(ctx)));
         ctx.ui.onClick('BTN_DISPLAY', () => {
-            indicatorControl.toggle();
+            indicatorControl.cycleMode();
             updateDisplayButton();
         });
         updateDisplayButton();
