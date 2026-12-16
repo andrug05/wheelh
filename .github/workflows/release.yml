@@ -130,6 +130,121 @@ jobs:
           MGU="dist/wheel_heat@0.1.36.mgu"
           test -s "$TGZ"
           test -s "$MGU"
+          test -s dist/speedcam-cluster@0.1.0.tgz
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q '^speedcam-cluster/component.json          test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
+          test -s dist/wheel_heat/source/javascript/steering_wheel_icon.js
+          grep -q '"language": "ru"' dist/wheel_heat/source/javascript/kit/locale.json
+          tar -tzf "$TGZ" > dist/tgz-files.txt
+          if grep -i -E 'oap-sdk|node_modules' dist/tgz-files.txt; then
+            echo "BMW SDK must not be bundled"
+            exit 1
+          fi
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          tar -tzf "$MGU" > dist/mgu-files.txt
+          grep -q '^source/' dist/mgu-files.txt
+          grep -q '^rhmiData/' dist/mgu-files.txt
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.36', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          sha256sum "$TGZ" "$MGU" dist/speedcam-cluster@0.1.0.tgz > dist/SHA256SUMS.txt
+          ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        if: github.ref == 'refs/heads/feature/kombi-panel-clusterrender-0.1.35'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.36-kombi-panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Wheel Heat $TAG" \
+              --notes "Wheel Heat 0.1.36 for BMW iDrive 7, plus SpeedCAM Cluster Service 0.1.0 in the same release. Assets: wheel_heat@0.1.36.mgu (MGU app), wheel_heat@0.1.36.tgz (source package), speedcam-cluster@0.1.0.tgz (route service component), SHA256SUMS.txt. Install the route service component with mgu-deploy >=0.7.0 and cluster-render >=0.8.14 before using the app. PANEL route test must be performed while parked. The overlay is cooperative and configured not to take over stock content. Vehicle testing is required."
+          fi
+          gh release upload "$TAG" \
+            dist/wheel_heat@0.1.36.tgz \
+            dist/wheel_heat@0.1.36.mgu \
+            dist/speedcam-cluster@0.1.0.tgz \
+            dist/SHA256SUMS.txt \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q '^speedcam-cluster/cluster.js          test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
+          test -s dist/wheel_heat/source/javascript/steering_wheel_icon.js
+          grep -q '"language": "ru"' dist/wheel_heat/source/javascript/kit/locale.json
+          tar -tzf "$TGZ" > dist/tgz-files.txt
+          if grep -i -E 'oap-sdk|node_modules' dist/tgz-files.txt; then
+            echo "BMW SDK must not be bundled"
+            exit 1
+          fi
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          tar -tzf "$MGU" > dist/mgu-files.txt
+          grep -q '^source/' dist/mgu-files.txt
+          grep -q '^rhmiData/' dist/mgu-files.txt
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.36', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          sha256sum "$TGZ" "$MGU" dist/speedcam-cluster@0.1.0.tgz > dist/SHA256SUMS.txt
+          ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        if: github.ref == 'refs/heads/feature/kombi-panel-clusterrender-0.1.35'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.36-kombi-panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Wheel Heat $TAG" \
+              --notes "Wheel Heat 0.1.36 for BMW iDrive 7, plus SpeedCAM Cluster Service 0.1.0 in the same release. Assets: wheel_heat@0.1.36.mgu (MGU app), wheel_heat@0.1.36.tgz (source package), speedcam-cluster@0.1.0.tgz (route service component), SHA256SUMS.txt. Install the route service component with mgu-deploy >=0.7.0 and cluster-render >=0.8.14 before using the app. PANEL route test must be performed while parked. The overlay is cooperative and configured not to take over stock content. Vehicle testing is required."
+          fi
+          gh release upload "$TAG" \
+            dist/wheel_heat@0.1.36.tgz \
+            dist/wheel_heat@0.1.36.mgu \
+            dist/speedcam-cluster@0.1.0.tgz \
+            dist/SHA256SUMS.txt \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+
+          tar -tzf dist/speedcam-cluster@0.1.0.tgz | grep -q '^speedcam-cluster/speedcam-cluster.service          test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
+          test -s dist/wheel_heat/source/javascript/steering_wheel_icon.js
+          grep -q '"language": "ru"' dist/wheel_heat/source/javascript/kit/locale.json
+          tar -tzf "$TGZ" > dist/tgz-files.txt
+          if grep -i -E 'oap-sdk|node_modules' dist/tgz-files.txt; then
+            echo "BMW SDK must not be bundled"
+            exit 1
+          fi
+          tar -xzOf "$TGZ" package/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          tar -tzf "$MGU" > dist/mgu-files.txt
+          grep -q '^source/' dist/mgu-files.txt
+          grep -q '^rhmiData/' dist/mgu-files.txt
+          tar -xzOf "$MGU" meta.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['id']=='wheel_heat' and p['version']=='0.1.36', p"
+          tar -xzOf "$MGU" source/package.json | python3 -c "import json,sys; p=json.load(sys.stdin); assert p['name']=='wheel_heat' and p['version']=='0.1.36' and p.get('mguHmi')==['ID7'], p"
+          sha256sum "$TGZ" "$MGU" dist/speedcam-cluster@0.1.0.tgz > dist/SHA256SUMS.txt
+          ls -lh "$TGZ" "$MGU" dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        if: github.ref == 'refs/heads/feature/kombi-panel-clusterrender-0.1.35'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v0.1.36-kombi-panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Wheel Heat $TAG" \
+              --notes "Wheel Heat 0.1.36 for BMW iDrive 7, plus SpeedCAM Cluster Service 0.1.0 in the same release. Assets: wheel_heat@0.1.36.mgu (MGU app), wheel_heat@0.1.36.tgz (source package), speedcam-cluster@0.1.0.tgz (route service component), SHA256SUMS.txt. Install the route service component with mgu-deploy >=0.7.0 and cluster-render >=0.8.14 before using the app. PANEL route test must be performed while parked. The overlay is cooperative and configured not to take over stock content. Vehicle testing is required."
+          fi
+          gh release upload "$TAG" \
+            dist/wheel_heat@0.1.36.tgz \
+            dist/wheel_heat@0.1.36.mgu \
+            dist/speedcam-cluster@0.1.0.tgz \
+            dist/SHA256SUMS.txt \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+
           test -s dist/wheel_heat/source/javascript/kit/fonts/cyrillic.json
           test -s dist/wheel_heat/source/javascript/steering_wheel_icon.js
           grep -q '"language": "ru"' dist/wheel_heat/source/javascript/kit/locale.json
