@@ -2,7 +2,7 @@
   "id": "wheel_heat",
   "title": "Обогрев руля",
   "description": "Индикатор подогрева руля на нижней полосе KOMBI рядом с часами через cluster-render и безопасный PANEL route.",
-  "version": "0.1.35",
+  "version": "0.1.36",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
