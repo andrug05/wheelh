@@ -1,0 +1,6 @@
+This component is adapted from the SpeedCAM Cluster Service included in
+skalitov-bit/bmwcaminfo, release aurelm_speed_camera_warning@0.9.120.
+
+Original project: https://github.com/skalitov-bit/bmwcaminfo
+The upstream release identifies the component as MIT licensed. Preserve the
+upstream copyright and license notices when redistributing.
