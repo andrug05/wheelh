@@ -1,31 +1,42 @@
-# Обогрев руля на проекции HUD BMW G05
+# Wheel Heat — KOMBI panel indicator for BMW iDrive 7
 
-Небольшое MGU-приложение для BMW X5 G05 2021 с iDrive 7. Когда подогрев руля включён, приложение показывает символ руля на проекции HUD. При выключении подогрева символ скрывается. Индикатор выводится только на проекцию и не отображается на приборной панели.
+MGU application for displaying the steering-wheel heating icon on the lower KOMBI panel area, beside the clock.
 
-## Как работает
+## Combined release
 
-- Читает фактическое состояние из SOME/IP-сигнала BMW `SteeringWheelClimate.heatingState`.
-- Использует `cluster-render` для отображения символа на проекции HUD.
-- Запускается в фоне автоматически и только отображает состояние; команд управления подогревом не отправляет.
-- Кнопка «Тест» на экране приложения показывает символ на проекции на 3,5 секунды.
-- На главном экране есть кнопка «Скрыть/Показать» рядом с «Тест»; она включает и выключает индикатор на HUD. Выбор сохраняется.
-- На экране приложения отображаются состояние подогрева и иллюстрация руля; в [`index.html`](index.html) находится браузерный макет. Исходник MGU-приложения — в [`apps/wheel_heat/`](apps/wheel_heat/).
+The GitHub release `v0.1.36-kombi-panel` contains both required parts:
 
-## Установка через MGU Store
+- `wheel_heat@0.1.36.mgu` — MGU application.
+- `speedcam-cluster@0.1.0.tgz` — PANEL route helper service.
+- `wheel_heat@0.1.36.tgz` — source package.
+- `SHA256SUMS.txt` — checksums.
 
-1. В MGU Store откройте **Settings → Add source**.
-2. Добавьте источник `andrug05/wheelh` и выберите канал **Releases**.
-3. В разделе **Store** установите «Обогрев руля». Для обновления откройте **Installed → Update** или нажмите **Check now**.
-4. Если Store попросит зависимость, установите `cluster-render` версии 0.8.14 или новее из источника [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps).
+## Requirements
 
-Пакет для ручной установки также доступен в [Releases](https://github.com/andrug05/wheelh/releases): `wheel_heat@0.1.12.mgu`. После установки перезапустите MGU. Приложение работает в фоне; отдельный экран запускать не требуется.
+- BMW MGU / iDrive 7.
+- `cluster-render >= 0.8.14`.
+- `mgu-deploy >= 0.7.0` for the SpeedCAM Cluster Service component.
 
-GitHub Actions собирает `.mgu` и `.tgz` из исходника с помощью MGU App Kit. BMW SDK в репозиторий и релиз не включается: на головном устройстве используется штатный SDK автомобиля.
+Install the `speedcam-cluster@0.1.0.tgz` component first using the supported `mgu-deploy` component installation flow, then install `wheel_heat@0.1.36.mgu` from MGU Store or manually.
 
-## Файлы
+## Safe first activation
 
-- [`app.json`](apps/wheel_heat/app.json) — автозапуск, сигнал состояния и зависимость от renderer.
-- [`main.js`](apps/wheel_heat/main.js) — чтение состояния и показ/скрытие индикатора HUD.
-- [`cluster_render_client.js`](apps/wheel_heat/cluster_render_client.js) — клиент cluster-render, MPL-2.0; лицензия в [`LICENSES/MPL-2.0.txt`](LICENSES/MPL-2.0.txt).
+The app does not change the PANEL route automatically at boot. If the route is still stock, open Wheel Heat and press **Test** only while the vehicle is safely parked. This starts the service's temporary route trial; the app confirms the route only after its PANEL layer is accepted by `cluster-render`. The service rolls back an unconfirmed trial on timeout or socket loss.
 
-Положение символа на проекции HUD рассчитано по приложенной фотографии. Фактическое положение и доступность сигнала нужно подтвердить на конкретной версии ПО автомобиля.
+The overlay is configured as cooperative, transparent, non-exclusive, and with `panel_take_over_stock = 0`. It must not be assumed to work on every MGU firmware without on-car validation. If the route or display is unavailable, the service should restore the stock route.
+
+## Behaviour
+
+- Reads `SteeringWheelClimate.heatingState`.
+- Shows the steering-wheel icon only while heating is active.
+- The **Test** button shows it for 3.5 seconds.
+- The **Show/Hide** button controls the indicator.
+- It does not control the steering-wheel heater.
+
+## Source
+
+- App: [apps/wheel_heat](apps/wheel_heat/)
+- Bundled route service: [native/speedcam-cluster](native/speedcam-cluster/)
+- Upstream service implementation: [skalitov-bit/bmwcaminfo](https://github.com/skalitov-bit/bmwcaminfo/tree/aurelm_speed_camera_warning%400.9.120/bmw-speed-camera-warning/native/speedcam-cluster)
+
+The original SpeedCAM Cluster Service MIT notice is preserved in `native/speedcam-cluster/NOTICE.txt`.
