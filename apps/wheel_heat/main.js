@@ -4,14 +4,12 @@
 const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
-const net = require('net');
 
-// KOMBI lower information strip, beside the clock. Panel is routed through
-// the SpeedCAM Cluster Service's guarded 0x105 trial/keep/rollback mechanism.
+// KOMBI lower information strip, beside the clock. Draw directly through the
+// already-installed SpeedCAM cluster-render service; no route-helper socket.
 const PANEL_BADGE = { x: 476, y: 662, w: 42, h: 46 };
 const ICON_W = 48;
 const ICON_H = 52;
-const ROUTE_SOCKET = '/dev/shm/speedcam-cluster/control.sock';
 function heatingValue(value) {
     if (typeof value === 'boolean') return value;
     if (!value || typeof value !== 'object') return null;
@@ -83,175 +81,89 @@ function startIndicator(ctx) {
     let heating = null;
     let testUntil = 0;
     let ready = false;
-    let routeSocket = null;
-    let routeReady = false;
-    let routeKept = false;
     let stopped = false;
     let testTimer = null;
     let layer = null;
     let renderer = null;
     const enabled = () => ctx.settings.get('clusterDisplay') !== false;
-    const refresh = () => {
-        if (!ready || !layer) return;
-        renderer.set(layer, { visible: true, opacity: enabled() && (heating === true || Date.now() < testUntil) ? 1 : 0 });
-    };
 
-    // The route service performs an atomic, conflict-checked temporary route
-    // change. It rolls back an unconfirmed trial after 30 seconds or on socket loss.
-    function requestRoute(command) {
-        command = command || 'try';
-        return new Promise((resolve, reject) => {
-            const socket = net.connect(ROUTE_SOCKET);
-            let pending = '';
-            let commandSent = false;
-            const timer = setTimeout(() => {
-                socket.destroy();
-                reject(new Error('route service timeout'));
-            }, 5000);
-            socket.on('connect', () => {
-                commandSent = true;
-                socket.write(command + '\\n');
-            });
-            socket.on('data', data => {
-                pending += data.toString('utf8');
-                if (!pending.includes('\\n')) return;
-                const answer = pending.trim().split('\\n')[0];
-                clearTimeout(timer);
-                if (command === 'status') {
-                    socket.destroy();
-                    resolve(answer);
-                    return;
-                }
-                if (answer === 'trial' || answer === 'kept') {
-                    routeSocket = socket;
-                    routeKept = answer === 'kept';
-                    routeReady = true;
-                    log.info('KOMBI route service: ' + answer);
-                    resolve(answer);
-                } else {
-                    socket.destroy();
-                    reject(new Error('route service: ' + answer));
-                }
-            });
-            socket.on('error', error => {
-                clearTimeout(timer);
-                if (!commandSent) reject(error);
-            });
-        });
+    function refresh() {
+        if (!ready || !layer || !renderer) return;
+        const visible = enabled() && (heating === true || Date.now() < testUntil);
+        renderer.set(layer, { visible: true, opacity: visible ? 1 : 0 });
     }
 
-    async function waitForRenderer() {
-        if (ready) return;
-        const started = Date.now();
-        while (!ready && Date.now() - started < 10000) {
-            await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        if (!ready) throw new Error('cluster-render did not become ready');
-    }
-
-    async function ensureRoute() {
-        if (routeKept) {
-            if (!routeReady) {
-                routeReady = true;
-                startRender();
-            }
-            await waitForRenderer();
-            return;
-        }
-        if (!routeReady) {
-            await requestRoute('try');
-            startRender();
-        }
-        await waitForRenderer();
-    }
-
-    function keepRoute() {
-        return new Promise((resolve, reject) => {
-            if (!routeSocket || !routeReady) return reject(new Error('route socket unavailable'));
-            let pending = '';
-            const timer = setTimeout(() => reject(new Error('route keep timeout')), 3000);
-            const onData = data => {
-                pending += data.toString('utf8');
-                if (!pending.includes('\n')) return;
-                clearTimeout(timer);
-                routeSocket.removeListener('data', onData);
-                const answer = pending.trim().split('\n')[0];
-                if (answer === 'kept') {
-                    routeKept = true;
-                    log.info('KOMBI route confirmed and kept');
-                    resolve();
-                } else reject(new Error('route keep: ' + answer));
-            };
-            routeSocket.on('data', onData);
-            routeSocket.write('keep\n');
-        });
-    }
-
-    async function startRender() {
+    function startRender() {
         renderer = new ClusterRender('wheel_heat');
         layer = renderer.image({
-            // Cooperative transparent PANEL overlay: no stock takeover and no contention.
-            target: 'panel', klass: 'overlay', z: 20, contend: false,
-            exclusive: false, yield: true, guide_hold: false,
-            x: PANEL_BADGE.x, y: PANEL_BADGE.y, w: PANEL_BADGE.w, h: PANEL_BADGE.h,
-            iw: ICON_W, ih: ICON_H, sampling: 'bilinear', visible: false, opacity: 1,
+            // Same cluster-render service and protocol as SpeedCAM; transparent,
+            // cooperative overlay. It never takes over OEM panel content.
+            target: 'panel',
+            klass: 'overlay',
+            z: 20,
+            contend: false,
+            exclusive: false,
+            yield: true,
+            guide_hold: false,
+            x: PANEL_BADGE.x,
+            y: PANEL_BADGE.y,
+            w: PANEL_BADGE.w,
+            h: PANEL_BADGE.h,
+            iw: ICON_W,
+            ih: ICON_H,
+            sampling: 'bilinear',
+            visible: false,
+            opacity: 1
         });
-        renderer.on('ready', async () => {
+
+        if (!layer) {
+            log.warn('CLUSTER_RENDER_LAYER_CREATE_FAILED target=panel');
+            return;
+        }
+
+        renderer.on('ready', () => {
+            if (stopped) return;
             ready = true;
             renderer.pixels(layer, null, steeringIcon);
             refresh();
-            // Commit only after cluster-render reports that this layer is actually shown.
+            log.info('CLUSTER_RENDER_READY backend=' + renderer.backend + ' targets=' + renderer.targets);
         });
-        renderer.on('layer', async (ref, state, reason) => {
-            log.info('cluster layer ' + ref + ' ' + state + (reason ? ': ' + reason : ''));
-            if (ref === layer && state === 'shown' && !routeKept && routeReady) {
-                try { await keepRoute(); }
-                catch (error) {
-                    log.warn('KOMBI route confirmation failed: ' + error);
-                    renderer.set(layer, { visible: false });
-                    if (routeSocket) routeSocket.destroy(); // trial socket loss triggers rollback
-                }
-            }
+        renderer.on('layer', (ref, state, reason) => {
+            log.info('CLUSTER_RENDER_LAYER ' + ref + ' ' + state + (reason ? ' ' + reason : ''));
         });
-        renderer.on('target', (name, state, holder, reason) => {
-            log.info('cluster target ' + name + ' ' + state + (holder ? ' holder=' + holder : '') + (reason ? ': ' + reason : ''));
+        renderer.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
+            log.info('CLUSTER_RENDER_TARGET ' + name + ' ' + state +
+                (holder ? ' holder=' + holder : '') + (reason ? ' ' + reason : '') +
+                ' guide_disabled=' + !!guideDisabled + ' disabled=' + !!disabled);
         });
-        renderer.on('refused', (op, ref, reason) => log.warn('cluster refused ' + op + ' ref=' + ref + (reason ? ': ' + reason : '')));
+        renderer.on('refused', (op, ref, reason) => {
+            log.warn('CLUSTER_RENDER_REFUSED ' + op + ' ref=' + ref + ' ' + reason);
+        });
+        renderer.on('disconnected', () => {
+            ready = false;
+            log.warn('CLUSTER_RENDER_DISCONNECTED');
+        });
         renderer.connect();
     }
 
-    // Never change the PANEL route automatically at boot. If the route is
-    // already kept, reconnect; otherwise require an explicit test-button action
-    // while the vehicle is parked before starting the guarded 30-second trial.
-    requestRoute('status').then(mode => {
-        if (mode === 'kept' && !stopped) {
-            routeKept = true;
-            routeReady = true;
-            startRender();
-        } else {
-            log.info('KOMBI route is stock; press Test only while safely parked to run the temporary route trial');
-        }
-    }).catch(error => {
-        log.warn('KOMBI display unavailable: ' + error);
-        log.warn('Install/enable SpeedCAM Cluster Service before using the KOMBI indicator');
-    });
-
     indicatorControl = {
-        async test() {
+        test() {
             if (!enabled()) {
                 log.info('KOMBI display test skipped: display is disabled in Settings');
                 return;
             }
-            try {
-                await ensureRoute();
-                testUntil = Date.now() + 3500;
-                refresh();
-                if (testTimer) clearTimeout(testTimer);
-                testTimer = setTimeout(() => { testUntil = 0; refresh(); }, 3550);
-                log.info('KOMBI indicator test started');
-            } catch (error) {
-                log.warn('KOMBI test failed: ' + error);
+            if (!ready || !layer) {
+                log.warn('KOMBI display test skipped: cluster-render is not ready');
+                return;
             }
+            testUntil = Date.now() + 5000;
+            refresh();
+            if (testTimer) clearTimeout(testTimer);
+            testTimer = setTimeout(() => {
+                testUntil = 0;
+                refresh();
+            }, 5050);
+            log.info('KOMBI indicator test started for 5 seconds');
         },
         toggle() {
             const next = ctx.settings.get('clusterDisplay') === false;
@@ -259,6 +171,7 @@ function startIndicator(ctx) {
             log.info('KOMBI indicator ' + (next ? 'enabled' : 'disabled') + ' from app screen');
         }
     };
+
     ctx.settings.onChange((key) => {
         if (key === 'clusterDisplay') {
             if (!enabled()) testUntil = 0;
@@ -278,26 +191,26 @@ function startIndicator(ctx) {
                 currentHeating = next;
                 refresh();
                 log.info('steering wheel heating ' + (heating ? 'on' : 'off'));
-            },
+            }
         },
         log,
-        { pollMs: 1000 },
+        { pollMs: 1000 }
     );
     Promise.resolve(watch).then((status) => {
         if (status && status.error) log.warn('heating signal: ' + status.error);
         else log.info('heating signal subscribed');
     }).catch((error) => log.warn('heating signal: ' + error));
 
+    // Connect directly to the existing SpeedCAM cluster-render service.
+    // No second daemon, route socket, or PANEL route rewrite is performed.
+    startRender();
+
     return {
         stop() {
             stopped = true;
             if (testTimer) clearTimeout(testTimer);
             if (renderer) renderer.close();
-            // Return the PANEL route to stock when the app is stopped normally.
-            if (routeSocket && routeReady) {
-                try { routeSocket.write('stock\n'); } catch (e) {}
-                setTimeout(() => { if (routeSocket) routeSocket.destroy(); }, 250);
-            } else if (routeSocket) routeSocket.destroy();
+            ready = false;
         }
     };
 }
