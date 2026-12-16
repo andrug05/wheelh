@@ -163,6 +163,7 @@ jobs:
           gh release upload "$TAG" \
             dist/wheel_heat@0.1.36.tgz \
             dist/wheel_heat@0.1.36.mgu \
+            dist/speedcam-cluster@0.1.0.tgz \
             dist/SHA256SUMS.txt \
             --clobber --repo "$GITHUB_REPOSITORY"
 
