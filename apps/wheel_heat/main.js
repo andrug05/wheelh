@@ -1,15 +1,15 @@
 'use strict';
 
-/* BMW G05 / iDrive 7 — cooperative KOMBI panel steering-wheel heating indicator. Combined release v0.1.36 (app + route service; final clean pipeline build). */
+/* BMW G05 / iDrive 7 — cooperative KOMBI panel steering-wheel heating indicator. Release v0.1.42. */
 const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// KOMBI badge: place the icon 4.5 cm to the RIGHT of the clock.
-// Reference clock x=673; 3 cm ~= 197 px on the 1920 px display,
-// so 4.5 cm ~= 296 px. Keep the lower-row Y position unchanged.
+// KOMBI badge: shifted 6 cm left from the previous position (x=969).
+// Reference clock x=673; 3 cm ~= 197 px on the 1920 px display.
+// New position is approximately 1.5 cm left of the clock. Keep Y unchanged.
 // HUD coordinates remain unchanged.
-const PANEL_BADGE = { x: 969, y: 656, w: 42, h: 46 };
+const PANEL_BADGE = { x: 575, y: 656, w: 42, h: 46 };
 const HUD_BADGE = { x: 120, y: 220, w: 50, h: 55 };
 const ICON_W = 48;
 const ICON_H = 52;
