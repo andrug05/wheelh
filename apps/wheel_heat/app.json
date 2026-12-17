@@ -2,7 +2,7 @@
   "id": "wheel_heat",
   "title": "Обогрев руля",
   "description": "Индикатор подогрева руля на приборной панели KOMBI и проекции HUD.",
-  "version": "0.1.41",
+  "version": "0.1.42",
   "vendor": "custom",
   "loggingId": "WH01",
   "iconGlyph": "gauge",
