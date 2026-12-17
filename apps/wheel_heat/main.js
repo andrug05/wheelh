@@ -5,11 +5,11 @@ const mgu = require('./kit/mgu');
 const { ClusterRender } = require('./cluster_render_client');
 const steeringIcon = require('./steering_wheel_icon');
 
-// KOMBI badge: restore the lower clock-side position beside the clock.
-// Place the icon about 4 cm to the left of the clock (3 cm ~= 197 px
-// on the 1920 px reference display); restore the earlier lower-row Y position.
+// KOMBI badge: place the icon 4.5 cm to the RIGHT of the clock.
+// Reference clock x=673; 3 cm ~= 197 px on the 1920 px display,
+// so 4.5 cm ~= 296 px. Keep the lower-row Y position unchanged.
 // HUD coordinates remain unchanged.
-const PANEL_BADGE = { x: 410, y: 656, w: 42, h: 46 };
+const PANEL_BADGE = { x: 969, y: 656, w: 42, h: 46 };
 const HUD_BADGE = { x: 120, y: 220, w: 50, h: 55 };
 const ICON_W = 48;
 const ICON_H = 52;
